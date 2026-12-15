@@ -202,7 +202,7 @@ main {
 .refresh svg {
   width: 17px;
 }
-#feed {
+.feed-group {
   display: flex;
   gap: 20px;
 }
@@ -533,7 +533,7 @@ textarea {
   .tabs button {
     padding: 7px 11px;
   }
-  #feed {
+  .feed-group {
     gap: 14px;
   }
 }
@@ -694,7 +694,7 @@ main,
   .tabs {
     gap: 3px;
   }
-  #feed {
+  .feed-group {
     gap: 10px;
   }
   dialog {
@@ -929,17 +929,12 @@ button:disabled {
   border-top: 1px solid #eee;
   padding-top: 7px;
 }
-.batch-new {
-  display: inline-block;
-  vertical-align: 2px;
-  margin-right: 6px;
-  padding: 1px 5px;
-  background: #fff0f2;
-  color: #cf183e;
-  border-radius: 5px;
-  font-size: 12px;
-  line-height: 1.4;
-  font-weight: 600;
+.batch-divider {
+  width: 100%;
+  border: 0;
+  border-top: 2px solid #dcdde2;
+  margin: 4px 0 30px;
+  clear: both;
 }
 </style>
     <script>/**
@@ -1023,112 +1018,76 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
     </main>
     <dialog></dialog>
     <div id="toast"></div>
-    <script type="module">const $ = (s) => document.querySelector(s),
-  topbar = $("#top"),
-  feed = $("#feed"),
-  end = $("#end"),
-  dialog = $("dialog");
-const esc = (x) =>
-  String(x ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll(">", "&gt;");
-const icon = (n) => `<i data-lucide="${n}"></i>`,
-  icons = () => lucide.createIcons();
-const btn = (a, n, t = "", c = "") =>
-  `<button data-act="${a}" class="${c}" title="${t || a}">${n ? icon(n) : ""}${t}</button>`;
-const cats = [
-    "推荐",
-    "人工智能",
-    "硬件",
-    "游戏",
-    "效率",
-    "设计",
-    "编程",
-    "趣味",
-  ],
-  topics = [
-    "",
-    "artificial-intelligence",
-    "hardware",
-    "game",
-    "productivity",
-    "design",
-    "programming",
-    "fun",
-  ];
-const nav = {
-  发现: "compass",
-  关注: "users",
-  热榜: "flame",
-  "AI 探索": "sparkles",
-  收藏: "bookmark",
-  浏览历史: "history",
-  我的: "circle-user-round",
-  设置: "settings",
-};
-const defaultPrompt =
-  "优先推荐有实际用途、创意新颖、有直观演示的开源项目。兼顾小众项目和用户已有兴趣，避免重复。";
-const pref = ["兴趣匹配", "热门程度", "探索新领域"];
-const state = {
-  like: [],
-  save: [],
-  follow: [],
-  hide: [],
-  history: [],
-  comments: {},
-  extra: {},
-  prompt: defaultPrompt,
-  weights: [80, 40, 35],
-  logs: [],
-  budget: 30000,
-  pins: [],
-  removedInterests: [],
-  recent: [],
-  rules: {},
-  total: 0,
-  count: 0,
-  round: 0,
-  configVersion: 0,
-  autoAI: false,
-  interval: 20,
-  channels: [],
-  boards: [],
-  dismissed: [],
-  restore: true,
-  ...JSON.parse(localStorage.xgit || "{}"),
-};
-function persist() {
-  try {
-    localStorage.xgit = JSON.stringify(state, (k, v) =>
-      k === "pending" ? undefined : v,
-    );
-  } catch {
-    toast("本机存储空间不足，部分记录可能无法保存");
-  }
-}
-let timer;
-function toast(t) {
-  const el = $("#toast");
-  (dialog.open ? dialog : document.body).append(el);
-  el.textContent = t;
-  clearTimeout(timer);
-  timer = setTimeout(() => (el.textContent = ""), 3000);
-}
-
+    <script type="module">
 const cache = new Map();
 async function get(url) {
   const hit = cache.get(url);
   if (hit && hit.time > Date.now()) return hit.value;
-  const r = await fetch(url, {credentials:"omit", signal:AbortSignal.timeout(12000)});
+  const r = await fetch(url, { credentials: "omit", signal: AbortSignal.timeout(12000) });
   if (!r.ok) throw Error("GitHub 暂时无法返回数据（" + r.status + "）");
-  const value = url.startsWith("https://api.") ? await r.json() : await r.text();
-  if (cache.size >= 150) cache.delete(cache.keys().next().value);
-  cache.set(url, {time:Date.now()+600000,value});
+  const value = url.startsWith("https://api.")
+    ? await r.json()
+    : await r.text();
+  if (cache.size > 150) cache.delete(cache.keys().next().value);
+  cache.set(url, { time: Date.now() + 600000, value });
   return value;
 }
-async function api(url) {
+
+export async function github(p, s) {
+  if (p === "/search") {
+    let q = s.get("q")?.trim().slice(0, 160) || "stars:>2000";
+    let j = await get(
+      "https://api.github.com/search/repositories?per_page=24&page=" +
+        Math.min(40, Number(s.get("page")) || 1) +
+        "&sort=stars&q=" +
+        encodeURIComponent(q + " archived:false"),
+    );
+    return (
+      j.items.map((x) => ({
+        id: x.full_name,
+        stars: x.stargazers_count,
+        lang: x.language,
+        title: x.name,
+        desc: x.description || "",
+        topics: x.topics,
+        branch: x.default_branch,
+        imgs: [],
+      }))
+    );
+  }
+  if (p === "/images") {
+    const id = s.get("id"),
+      b = s.get("b");
+    if (!/^[\w.-]+\/[\w.-]+$/.test(id) || !/^[-\w.]+$/.test(b))
+      return [];
+    const base = "https://raw.githubusercontent.com/" + id + "/" + b + "/";
+    const md = await get(base + "README.md").catch(() =>
+      get(base + "readme.md"),
+    );
+    const urls = [
+      ...md.matchAll(
+        /!\[[^\]]*\]\(<?([^ )>]+)|<img[^>]*?\bsrc=["']([^"']+)/gi,
+      ),
+    ]
+      .map((m) => m[1] || m[2])
+      .filter(
+        (x) =>
+          !/badge|shields|logo|icon|\.svg|actions|sponsor|travis|avatar/i.test(
+            x,
+          ),
+      )
+      .map((x) => new URL(x.replace(/^\/(?!\/)/, ""), base))
+      .filter(
+        (u) =>
+          u.protocol === "https:" &&
+          /(^|\.)(github\.com|githubusercontent\.com)$/.test(u.hostname),
+      )
+      .map((u) => u.href.replace("/blob/", "/raw/"));
+    return [...new Set(urls)].slice(0, 6);
+  }
+}
+
+globalThis.xiaogitStandalone = async url => {
   if (url === "/data.json") return [
   {
     "id": "huggingface/lerobot",
@@ -1638,61 +1597,123 @@ async function api(url) {
   }
 ];
   if (url === "/status") return {ready:false};
-  const {pathname:p,searchParams:s} = new URL(url,"https://localhost");
-  const send = data => data;
-  if (p === "/search") {
-        let q = s.get("q")?.trim().slice(0, 160) || "stars:>2000";
-        let j = await get(
-          "https://api.github.com/search/repositories?per_page=24&page=" +
-            Math.min(40, Number(s.get("page")) || 1) +
-            "&sort=stars&q=" +
-            encodeURIComponent(q + " archived:false"),
-        );
-        return send(
-          j.items.map((x) => ({
-            id: x.full_name,
-            stars: x.stargazers_count,
-            lang: x.language,
-            title: x.name,
-            desc: x.description || "",
-            topics: x.topics,
-            branch: x.default_branch,
-            imgs: [],
-          })),
-        );
-      }
-      if (p === "/images") {
-        const id = s.get("id"),
-          b = s.get("b");
-        if (!/^[\w.-]+\/[\w.-]+$/.test(id) || !/^[-\w.]+$/.test(b))
-          return send([]);
-        const base = "https://raw.githubusercontent.com/" + id + "/" + b + "/";
-        const md = await get(base + "README.md").catch(() =>
-          get(base + "readme.md"),
-        );
-        const urls = [
-          ...md.matchAll(
-            /!\[[^\]]*\]\(<?([^ )>]+)|<img[^>]*?\bsrc=["']([^"']+)/gi,
-          ),
-        ]
-          .map((m) => m[1] || m[2])
-          .filter(
-            (x) =>
-              !/badge|shields|logo|icon|\.svg|actions|sponsor|travis|avatar/i.test(
-                x,
-              ),
-          )
-          .map((x) => new URL(x.replace(/^\/(?!\/)/, ""), base))
-          .filter(
-            (u) =>
-              u.protocol === "https:" &&
-              /(^|\.)(github\.com|githubusercontent\.com)$/.test(u.hostname),
-          )
-          .map((u) => u.href.replace("/blob/", "/raw/"));
-        return send([...new Set(urls)].slice(0, 6));
-      }
-      
-  throw Error("未知请求");
+  const {pathname, searchParams} = new URL(url,"https://localhost");
+  return github(pathname, searchParams);
+};
+const $ = (s) => document.querySelector(s),
+  topbar = $("#top"),
+  feed = $("#feed"),
+  end = $("#end"),
+  dialog = $("dialog");
+const esc = (x) =>
+  String(x ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll(">", "&gt;");
+const icon = (n) => `<i data-lucide="${n}"></i>`,
+  icons = () => lucide.createIcons();
+const btn = (a, n, t = "", c = "") =>
+  `<button data-act="${a}" class="${c}" title="${t || a}">${n ? icon(n) : ""}${t}</button>`;
+const cats = [
+    "推荐",
+    "人工智能",
+    "硬件",
+    "游戏",
+    "效率",
+    "设计",
+    "编程",
+    "趣味",
+  ],
+  topics = [
+    "",
+    "artificial-intelligence",
+    "hardware",
+    "game",
+    "productivity",
+    "design",
+    "programming",
+    "fun",
+  ];
+const nav = {
+  发现: "compass",
+  关注: "users",
+  热榜: "flame",
+  "AI 探索": "sparkles",
+  收藏: "bookmark",
+  浏览历史: "history",
+  我的: "circle-user-round",
+  设置: "settings",
+};
+const defaultPrompt =
+  "优先推荐有实际用途、创意新颖、有直观演示的开源项目。兼顾小众项目和用户已有兴趣，避免重复。";
+const pref = ["兴趣匹配", "热门程度", "探索新领域"];
+let storage;
+try { storage = window.localStorage; }
+catch { storage = {removeItem(k) { delete this[k]; }}; }
+const state = {
+  like: [],
+  save: [],
+  follow: [],
+  hide: [],
+  history: [],
+  comments: {},
+  extra: {},
+  prompt: defaultPrompt,
+  weights: [80, 40, 35],
+  logs: [],
+  budget: 30000,
+  pins: [],
+  removedInterests: [],
+  recent: [],
+  rules: {},
+  total: 0,
+  count: 0,
+  round: 0,
+  configVersion: 0,
+  autoAI: false,
+  interval: 20,
+  channels: [],
+  boards: [],
+  dismissed: [],
+  restore: true,
+  ...JSON.parse(storage.xgit || "{}"),
+};
+function persist() {
+  try {
+    storage.xgit = JSON.stringify(state, (k, v) =>
+      k === "pending" ? undefined : v,
+    );
+  } catch {
+    toast("本机存储空间不足，部分记录可能无法保存");
+  }
+}
+let timer;
+function toast(t) {
+  const el = $("#toast");
+  (dialog.open ? dialog : document.body).append(el);
+  el.textContent = t;
+  clearTimeout(timer);
+  timer = setTimeout(() => (el.textContent = ""), 3000);
+}
+const standalone = globalThis.xiaogitStandalone;
+async function api(url, body) {
+  if (standalone) return standalone(url);
+  const r = await fetch(
+    url,
+    body
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      : {},
+  );
+  const j = await r.json().catch(() => {
+    throw Error("服务返回异常，请稍后重试");
+  });
+  if (!r.ok) throw Error(j.error || "请求失败");
+  return j;
 }
 let seed = await api("/data.json"),
   ready = (await api("/status")).ready,
@@ -1736,7 +1757,7 @@ const journal = await new Promise((resolve) => {
     request.result.createObjectStore("events", { autoIncrement: true });
   request.onsuccess = () => resolve(request.result);
   request.onerror = () => resolve(null);
-});
+}).catch(() => null);
 const signals = {
   open: 1,
   read: 2,
@@ -2284,22 +2305,41 @@ function draw(items) {
     1,
     Math.min(6, Math.floor((feed.clientWidth + 25) / 240)),
   );
-  feed.innerHTML = '<div class="col"></div>'.repeat(count);
-  let heights = Array(count).fill(0);
-  list.forEach((x, i) => {
+  // Separate masonry grids keep the divider below even the tallest column.
+  feed.replaceChildren();
+  const split = list.findIndex(x => !latestBatch.has(x.id));
+  if (split > 0) {
+    drawBatch(list.slice(0, split), count, 0);
+    const divider = document.createElement("hr");
+    divider.className = "batch-divider";
+    divider.setAttribute("aria-label", "以下为上一批项目");
+    feed.append(divider);
+    drawBatch(list.slice(split), count, split);
+  } else {
+    drawBatch(list, count, 0);
+  }
+  footer();
+  icons();
+}
+function drawBatch(items, count, offset) {
+  const grid = document.createElement("div");
+  grid.className = "feed-group";
+  grid.innerHTML = '<div class="col"></div>'.repeat(count);
+  feed.append(grid);
+  const heights = Array(count).fill(0);
+  items.forEach((x, position) => {
+    const i = offset + position;
     let col = heights.indexOf(Math.min(...heights)),
       h = [1.13, 0.91, 1.19, 0.83, 1.02, 0.86, 1.16, 0.97][i % 8];
     heights[col] += h + (x.title.length > 16 ? 0.45 : 0.35);
-    feed.children[col].insertAdjacentHTML(
+    grid.children[col].insertAdjacentHTML(
       "beforeend",
-      `<article data-id="${x.id}" tabindex="0"><div class="cover" style="aspect-ratio:1/${h}"><div class="art">${pic(x)}</div><div class="tag row">${icon("star")}${stars(x)}</div>${btn("不感兴趣", "eye-off", "", "dots")}<span class="repo">${page === "热榜" ? "#" + (i + 1) + "  " : ""}${esc(name(x))}</span></div><h3>${latestBatch.has(x.id) ? '<span class="batch-new">新</span>' : ''}${esc(x.title)}</h3>${x.title === name(x) && x.desc ? `<div class="summary">${esc(x.desc)}</div>` : ""}<div class="meta">${avatar(x)}<span>${owner(x)}</span>${btn("点赞", "heart", has("like", x) ? "已赞" : "", "push " + (has("like", x) ? "on" : ""))}</div></article>`,
+      `<article data-id="${x.id}" tabindex="0"><div class="cover" style="aspect-ratio:1/${h}"><div class="art">${pic(x)}</div><div class="tag row">${icon("star")}${stars(x)}</div>${btn("不感兴趣", "eye-off", "", "dots")}<span class="repo">${page === "热榜" ? "#" + (i + 1) + "  " : ""}${esc(name(x))}</span></div><h3>${esc(x.title)}</h3>${x.title === name(x) && x.desc ? `<div class="summary">${esc(x.desc)}</div>` : ""}<div class="meta">${avatar(x)}<span>${owner(x)}</span>${btn("点赞", "heart", has("like", x) ? "已赞" : "", "push " + (has("like", x) ? "on" : ""))}</div></article>`,
     );
-    impressions.observe(feed.children[col].lastChild);
+    impressions.observe(grid.children[col].lastChild);
     if (!x.imgs.length && !x.loaded && !seed.includes(x))
-      observer.observe(feed.children[col].lastChild.querySelector(".art"));
+      observer.observe(grid.children[col].lastChild.querySelector(".art"));
   });
-  footer();
-  icons();
 }
 // AI proposes data only. The same local functions query and rank every saved board.
 function collection() {
@@ -2817,7 +2857,9 @@ async function more(refresh = false) {
     draw(next);
     if (aiPage) showSummary();
     if (refresh) {
-      const added = fresh.length ? feed.querySelectorAll(".batch-new").length : 0;
+      const added = fresh.length
+        ? list.filter(x => latestBatch.has(x.id)).length
+        : 0;
       if (added && !dialog.open) scrollTo(0, 0);
       toast(added ? "已在顶部添加 " + added + " 个新项目" : "暂无新项目");
     }
@@ -2897,7 +2939,7 @@ function settings() {
  <div class="row wrap">${btn("apply", "", "保存设置", "primary")}${btn("analyze", "", "立即分析", "pill")}${btn("export", "", "导出推荐脚本", "pill")}</div>
  <details><summary>查看 AI 标签权重</summary><pre id="rules">${esc(JSON.stringify(state.rules, null, 2))}</pre></details></div>
  <h3>模型连接</h3><p>DeepSeek 4.1 Flash　·　思考模式已关闭　·　${ready ? "本地服务已配置密钥" : "可使用下方密钥"}</p>
- <small>密钥仅在内存中使用。自定义接口由浏览器直接请求，会收到你在下方填写的密钥。留空由浏览器直连 DeepSeek。接口需允许跨域，失败时请使用本地版。</small>
+ <small>密钥仅在内存中使用。自定义接口由浏览器直接请求，会收到你在下方填写的密钥。${standalone ? "留空由浏览器直连 DeepSeek。接口需允许跨域，失败时请使用本地版。" : "留空使用本机 DeepSeek 服务。"}</small>
  <input type="url" id="url" placeholder="自定义 Base URL（可选）" value="${esc(state.url)}"><input id="model" placeholder="自定义模型名称" value="${esc(state.model || "deepseek-flash")}">
  <input type="password" autocomplete="off" id="key" placeholder="API Key（本次页面有效）">
  <label>每日 Token 预算（达到后暂停新请求）<input type="number" min="1" id="budget" value="${state.budget}"></label>
@@ -2953,7 +2995,7 @@ async function ai(task, content) {
     { role: "user", content },
   ];
   let result;
-  {
+  if (state.url || standalone) {
     if (!key) throw Error("请先在设置中填写 API Key");
     const r = await fetch((state.url || "https://api.deepseek.com") + "/chat/completions", {
       method: "POST",
@@ -2963,7 +3005,7 @@ async function ai(task, content) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: state.model,
+        model: state.url ? state.model : "deepseek-flash",
         messages,
         thinking: { type: "disabled" },
         max_tokens: 600,
@@ -2976,10 +3018,10 @@ async function ai(task, content) {
     });
     result = {
       text: j.choices[0].message.content,
-      model: state.model,
+      model: state.url ? state.model : "deepseek-flash",
       tokens: j.usage?.total_tokens || 0,
     };
-  } 
+  } else result = await api("/ai", { messages, key });
   state.logs.push({
     date: day(),
     time: new Date().toLocaleTimeString(),
@@ -3333,7 +3375,7 @@ document.onclick = async (e) => {
       persist();
       menu();
       toast("设置已保存");
-      if (!state.restore) localStorage.removeItem("xgitPage");
+      if (!state.restore) storage.removeItem("xgitPage");
       if (a === "analyze" && !state.autoAI)
         return toast("请先勾选开启 AI 推荐");
       if (state.autoAI && (a === "analyze" || state.count >= state.interval))
@@ -3447,6 +3489,7 @@ function snapshot() {
     offset,
     morePage,
     exploration,
+    latestBatch: [...latestBatch],
     y: scrollY,
     ask: $("#ask")?.value,
     result: $("#result")?.textContent,
@@ -3457,9 +3500,9 @@ function snapshot() {
     ),
   };
   try {
-    localStorage.xgitPage = JSON.stringify(saved);
+    storage.xgitPage = JSON.stringify(saved);
   } catch {
-    localStorage.removeItem("xgitPage");
+    storage.removeItem("xgitPage");
   }
 }
 window.addEventListener("pagehide", () => {
@@ -3473,7 +3516,7 @@ document.addEventListener("visibilitychange", () => {
   } else if (dialog.open) since = Date.now();
 });
 function start() {
-  const last = state.restore && JSON.parse(localStorage.xgitPage || "null");
+  const last = state.restore && JSON.parse(storage.xgitPage || "null");
   if (last && (Object.hasOwn(nav, last.page) || last.page === "搜索")) {
     ({ page, cat, mode, q, offset } = last);
     if (page === "搜索") $("#query").value = q.replace(/^topic:/, "#");
@@ -3487,6 +3530,7 @@ function start() {
         db.set(x.id, x);
         return x;
       });
+      for (const id of last.latestBatch || []) latestBatch.add(id);
       draw(restored);
     }
     footer();
@@ -3519,6 +3563,7 @@ function start() {
   }
 }
 start();
+
 </script>
   </body>
 </html>

@@ -1,0 +1,508 @@
+[
+  {
+    "id": "huggingface/lerobot",
+    "cat": "硬件",
+    "title": "在家搭一台会模仿你动作的机械臂",
+    "desc": "🤗 LeRobot: Making AI for Robotics more accessible with end-to-end learning",
+    "stars": 29448,
+    "lang": "Python",
+    "topics": [],
+    "imgs": [
+      "https://raw.githubusercontent.com/huggingface/lerobot/main/media/readme/so100_video.webp",
+      "https://raw.githubusercontent.com/huggingface/lerobot/main/media/readme/robots_control_video.webp",
+      "https://raw.githubusercontent.com/huggingface/lerobot/main/media/readme/VLA_architecture.jpg"
+    ],
+    "branch": "main"
+  },
+  {
+    "id": "lllyasviel/Fooocus",
+    "cat": "AI",
+    "title": "用一段话，把脑海里的画面变成插画",
+    "desc": "Focus on prompting and generating",
+    "stars": 54106,
+    "lang": "Python",
+    "topics": [],
+    "imgs": [
+      "https://github.com/lllyasviel/Fooocus/assets/19834515/483fb86d-c9a2-4c20-997c-46dafc124f25",
+      "https://github.com/lllyasviel/Fooocus/assets/19834515/c49269c4-c274-4893-b368-047c401cc58c",
+      "https://github.com/lllyasviel/Fooocus/assets/19834515/d386f817-4bd7-490c-ad89-c1e228c23447",
+      "https://github.com/lllyasviel/Fooocus/assets/19834515/938737a5-b105-4f19-b051-81356cb7c495",
+      "https://github.com/lllyasviel/Fooocus/assets/19834515/2a06b130-fe9b-4504-94f1-2763be4476e9"
+    ],
+    "branch": "main"
+  },
+  {
+    "id": "localsend/localsend",
+    "cat": "效率",
+    "title": "手机和电脑互传文件，跨系统也能秒传",
+    "desc": "An open-source cross-platform alternative to AirDrop",
+    "stars": 103873,
+    "lang": "Dart",
+    "topics": [
+      "dart",
+      "file-sharing",
+      "flutter",
+      "flutter-apps"
+    ],
+    "imgs": [
+      "https://localsend.org/img/screenshot-pc.webp",
+      "https://localsend.org/img/screenshot-iphone.webp"
+    ],
+    "branch": "main"
+  },
+  {
+    "id": "blender/blender",
+    "cat": "设计",
+    "title": "从零开始，做一部自己的三维动画",
+    "desc": "Official mirror of Blender",
+    "stars": 23587,
+    "lang": "C++",
+    "topics": [
+      "3d",
+      "animation",
+      "b3d",
+      "computer-graphics",
+      "modeling",
+      "rendering"
+    ],
+    "imgs": [
+      "https://code.blender.org/wp-content/uploads/2018/12/springrg.jpg"
+    ],
+    "branch": "main"
+  },
+  {
+    "id": "commaai/openpilot",
+    "cat": "硬件",
+    "title": "看看开源驾驶辅助系统眼中的道路",
+    "desc": "openpilot is an operating system for robotics. Currently, it upgrades the driver assistance system on 300+ supported cars.",
+    "stars": 64395,
+    "lang": "Python",
+    "topics": [
+      "advanced-driver-assistance-systems",
+      "driver-assistance-systems",
+      "robotics"
+    ],
+    "imgs": [
+      "https://github.com/commaai/openpilot/assets/8762862/2f7112ae-f748-4f39-b617-fabd689c3772",
+      "https://github.com/commaai/openpilot/assets/8762862/92351544-2833-40d7-9e0b-7ef7ae37ec4c",
+      "https://github.com/commaai/openpilot/assets/8762862/05ceefc5-2628-439c-a9b2-89ce77dc6f63"
+    ],
+    "branch": "master"
+  },
+  {
+    "id": "lobehub/lobehub",
+    "cat": "AI",
+    "title": "把常用的大模型装进同一个聊天窗口",
+    "desc": "🤯 LobeHub - Super-Agents on Your Team. Add super-agents to the chats your team already uses.They take on work by themselves and get better every week.",
+    "stars": 86668,
+    "lang": "TypeScript",
+    "topics": [
+      "agent",
+      "agent-collaboration",
+      "agent-harness",
+      "loop-engineering",
+      "mcp",
+      "personal-assistant",
+      "proactive-agent",
+      "skills",
+      "super-agent",
+      "task-management"
+    ],
+    "imgs": [
+      "https://hub-apac-1.lobeobjects.space/blog/assets/a1c721a3cbe9cb8ec0f515217322b514.webp",
+      "https://hub-apac-1.lobeobjects.space/blog/assets/ed6fc1ef1e21e4add545c1e83c32fcb4.webp",
+      "https://hub-apac-1.lobeobjects.space/blog/assets/b0c761a9084a5958d4205e5d056fa3ae.webp"
+    ],
+    "branch": "canary"
+  },
+  {
+    "id": "godotengine/godot",
+    "cat": "游戏",
+    "title": "一个人也能做出自己的独立游戏",
+    "desc": "Godot Engine – Multi-platform 2D and 3D game engine",
+    "stars": 122122,
+    "lang": "C++",
+    "topics": [
+      "game-development",
+      "game-engine",
+      "gamedev",
+      "godot",
+      "godotengine",
+      "multi-platform",
+      "open-source"
+    ],
+    "imgs": [
+      "https://raw.githubusercontent.com/godotengine/godot-design/master/screenshots/editor_tps_demo_1920x1080.jpg"
+    ],
+    "branch": "master"
+  },
+  {
+    "id": "microsoft/markitdown",
+    "cat": "效率",
+    "title": "把办公文档批量变成 Markdown",
+    "desc": "Python tool for converting files and office documents to Markdown.",
+    "stars": 201795,
+    "lang": "Python",
+    "topics": [
+      "autogen",
+      "autogen-extension",
+      "langchain",
+      "markdown",
+      "microsoft-office",
+      "openai",
+      "pdf"
+    ],
+    "imgs": [],
+    "branch": "main"
+  },
+  {
+    "id": "BasedHardware/omi",
+    "cat": "硬件",
+    "title": "把 AI 助手戴在身上，随时记录灵感",
+    "desc": "AI that sees your screen, listens to your conversations and tells you what to do",
+    "stars": 14178,
+    "lang": "Python",
+    "topics": [
+      "ai",
+      "app",
+      "bci",
+      "c",
+      "flutter",
+      "friend",
+      "mobile",
+      "necklace",
+      "nextjs",
+      "omi",
+      "personas",
+      "python",
+      "smartglasses",
+      "summary",
+      "transcription",
+      "wearable"
+    ],
+    "imgs": [
+      "https://github.com/user-attachments/assets/fdad4226-e5ce-4c55-b547-9101edfa3203",
+      "https://github.com/user-attachments/assets/834d3fdb-31b5-4f22-ae35-da3d2b9a8f59"
+    ],
+    "branch": "main"
+  },
+  {
+    "id": "immich-app/immich",
+    "cat": "效率",
+    "title": "用家里的硬盘搭建私人相册",
+    "desc": "High performance self-hosted photo and video management solution.",
+    "stars": 121409,
+    "lang": "TypeScript",
+    "topics": [
+      "backup-tool",
+      "flutter",
+      "google-photos",
+      "google-photos-alternative",
+      "javascript",
+      "mobile-app",
+      "nestjs",
+      "nodejs",
+      "photo-gallery",
+      "photos",
+      "photos-management",
+      "self-hosted",
+      "svelte",
+      "sveltekit",
+      "typescript",
+      "videos"
+    ],
+    "imgs": [
+      "https://raw.githubusercontent.com/immich-app/immich/main/design/immich-screenshots.png"
+    ],
+    "branch": "main"
+  },
+  {
+    "id": "penpot/penpot",
+    "cat": "设计",
+    "title": "和团队一起在浏览器里做交互原型",
+    "desc": "Penpot: The open-source design platform for Product teams that need scalable collaboration.",
+    "stars": 63469,
+    "lang": "Clojure",
+    "topics": [
+      "clojure",
+      "clojurescript",
+      "design",
+      "prototyping",
+      "ui",
+      "ux-design",
+      "ux-experience"
+    ],
+    "imgs": [
+      "https://github.com/user-attachments/assets/cce75ad6-f783-473f-8803-da9eb8255fef",
+      "https://github.com/user-attachments/assets/243e796e-a140-481a-b68f-b24be6a70e37"
+    ],
+    "branch": "develop"
+  },
+  {
+    "id": "microsoft/PowerToys",
+    "cat": "效率",
+    "title": "Windows 桌面原来还能这么玩",
+    "desc": "Microsoft PowerToys is a collection of utilities that supercharge productivity and customization on Windows",
+    "stars": 142248,
+    "lang": "C",
+    "topics": [
+      "advanced-paste",
+      "color-picker",
+      "command-palette",
+      "desktop",
+      "fancyzones",
+      "keyboard-manager",
+      "microsoft-powertoys",
+      "powerrename",
+      "powertoys",
+      "windows",
+      "windows-10",
+      "windows-11"
+    ],
+    "imgs": [
+      "https://raw.githubusercontent.com/microsoft/PowerToys/main/doc/images/readme/pt-hero.dark.png",
+      "https://raw.githubusercontent.com/microsoft/PowerToys/main/doc/images/readme/Release-Banner.png"
+    ],
+    "branch": "main"
+  },
+  {
+    "id": "ZitaoTech/Hackberry-Pi_Zero",
+    "cat": "硬件",
+    "title": "树莓派变身口袋电脑，还带实体键盘",
+    "desc": "A handheld Linux terminal using Raspberry pi Zero 2W as Core with 4\" 720X720 TFT display",
+    "stars": 2754,
+    "lang": null,
+    "topics": [],
+    "imgs": [],
+    "branch": "main"
+  },
+  {
+    "id": "Comfy-Org/ComfyUI",
+    "cat": "AI",
+    "title": "像搭积木一样搭建图像生成工作流",
+    "desc": "The most powerful and modular diffusion model GUI, api and backend with a graph/nodes interface. The fastest local inference engine in the world.",
+    "stars": 151290,
+    "lang": "Python",
+    "topics": [
+      "ai",
+      "comfy",
+      "comfyui",
+      "python",
+      "pytorch",
+      "stable-diffusion"
+    ],
+    "imgs": [
+      "https://github.com/user-attachments/assets/59232d56-277e-4144-9a77-9fc972925874"
+    ],
+    "branch": "master"
+  },
+  {
+    "id": "FreeCAD/FreeCAD",
+    "cat": "设计",
+    "title": "给自己设计一件能打印的家具",
+    "desc": "Official source code of FreeCAD, a free and opensource multiplatform 3D parametric modeler.",
+    "stars": 36553,
+    "lang": "C++",
+    "topics": [
+      "3d",
+      "3d-printing",
+      "architecture",
+      "bim",
+      "cad",
+      "cam",
+      "civil-engineering",
+      "coin",
+      "engineering",
+      "fem",
+      "freecad",
+      "linux",
+      "macos",
+      "mechanical-engineering",
+      "opencascade",
+      "windows"
+    ],
+    "imgs": [
+      "https://raw.githubusercontent.com/FreeCAD/FreeCAD/main/.github/images/partdesign.jpg"
+    ],
+    "branch": "main"
+  },
+  {
+    "id": "CodeEditApp/CodeEdit",
+    "cat": "编程",
+    "title": "为 Mac 打造的原生代码编辑器",
+    "desc": "📝 CodeEdit App for macOS – Elevate your code editing experience. Open source, free forever.",
+    "stars": 23146,
+    "lang": "Swift",
+    "topics": [
+      "app",
+      "appkit",
+      "apple",
+      "code",
+      "code-edit",
+      "code-editor",
+      "editor",
+      "ide",
+      "ios",
+      "mac",
+      "macos",
+      "open-source",
+      "swift",
+      "swiftui",
+      "xcode"
+    ],
+    "imgs": [
+      "https://user-images.githubusercontent.com/806104/194004176-3143d19f-1ad9-449c-bd41-8c4f9998f44b.png"
+    ],
+    "branch": "main"
+  },
+  {
+    "id": "Mintplex-Labs/anything-llm",
+    "cat": "AI",
+    "title": "把一整个文件夹变成能对话的知识库",
+    "desc": "Stop renting your intelligence. Own it with AnythingLLM. Everything you need for a powerful local-first agent experience ",
+    "stars": 69218,
+    "lang": "JavaScript",
+    "topics": [
+      "agent-computer",
+      "agent-harness",
+      "agent-orchestration",
+      "agentic-ai",
+      "agentic-workflow",
+      "ai-agents",
+      "computer-use",
+      "hermes-agent",
+      "llm",
+      "local-ai",
+      "localai",
+      "multimodal",
+      "rag",
+      "self-hosted-ai",
+      "vector-database"
+    ],
+    "imgs": [
+      "https://raw.githubusercontent.com/Mintplex-Labs/anything-llm/releases/download/v1.11.2/AnythingLLM720p.gif"
+    ],
+    "branch": "master"
+  },
+  {
+    "id": "OpenTTD/OpenTTD",
+    "cat": "游戏",
+    "title": "从一条铁路开始，建造自己的运输王国",
+    "desc": "OpenTTD is an open source simulation game based upon Transport Tycoon Deluxe",
+    "stars": 8588,
+    "lang": "C++",
+    "topics": [
+      "game",
+      "isometric",
+      "openttd",
+      "sandbox",
+      "simulation"
+    ],
+    "imgs": [],
+    "branch": "master"
+  },
+  {
+    "id": "karpathy/llm.c",
+    "cat": "编程",
+    "title": "用纯 C 语言拆开看大模型是怎么训练的",
+    "desc": "LLM training in simple, raw C/CUDA",
+    "stars": 31706,
+    "lang": "Cuda",
+    "topics": [],
+    "imgs": [],
+    "branch": "master"
+  },
+  {
+    "id": "AtsushiSakai/PythonRobotics",
+    "cat": "硬件",
+    "title": "用动画看懂机器人如何规划路线",
+    "desc": "Python sample codes and textbook for robotics algorithms.",
+    "stars": 31114,
+    "lang": "Python",
+    "topics": [
+      "algorithm",
+      "animation",
+      "autonomous-driving",
+      "autonomous-navigation",
+      "autonomous-vehicles",
+      "control",
+      "cvxpy",
+      "ekf",
+      "hacktoberfest",
+      "localization",
+      "mapping",
+      "path-planning",
+      "python",
+      "robot",
+      "robotics",
+      "slam"
+    ],
+    "imgs": [
+      "https://raw.githubusercontent.com/AtsushiSakai/PythonRoboticsGifs/5abf69412ae056a2f30ba562a1c04600b6062fe4/Localization/gps_imu_fusion/animation.gif",
+      "https://raw.githubusercontent.com/AtsushiSakai/PythonRoboticsGifs/raw/master/Localization/particle_filter/animation.gif"
+    ],
+    "branch": "master"
+  },
+  {
+    "id": "jgraph/drawio",
+    "cat": "设计",
+    "title": "画架构图和流程图，一个网页就够了",
+    "desc": "draw.io is a JavaScript, client-side editor for general diagramming.",
+    "stars": 9883,
+    "lang": "JavaScript",
+    "topics": [
+      "diagram",
+      "javascript",
+      "whiteboard"
+    ],
+    "imgs": [],
+    "branch": "dev"
+  },
+  {
+    "id": "SunshineStream/Sunshine",
+    "cat": "游戏",
+    "title": "让客厅的电视也能玩电脑上的游戏",
+    "desc": "Self-hosted game stream host for Moonlight.",
+    "stars": 44866,
+    "lang": "C++",
+    "topics": [
+      "game-stream",
+      "game-streaming",
+      "game-streaming-server",
+      "geforce-experience",
+      "moonlight",
+      "remote-desktop"
+    ],
+    "imgs": [],
+    "branch": "master"
+  },
+  {
+    "id": "airwindows/airwindows",
+    "cat": "趣味",
+    "title": "给你的音乐加一点复古的模拟质感",
+    "desc": "This contains all the Airwindows audio open source code",
+    "stars": 1315,
+    "lang": "C++",
+    "topics": [],
+    "imgs": [],
+    "branch": "master"
+  },
+  {
+    "id": "PrismarineJS/mineflayer",
+    "cat": "游戏",
+    "title": "用 JavaScript 养一个会挖矿的机器人",
+    "desc": "Create Minecraft bots with a powerful, stable, and high level JavaScript API.",
+    "stars": 7861,
+    "lang": "JavaScript",
+    "topics": [
+      "bot",
+      "minecraft",
+      "minecraft-api",
+      "minecraft-bot",
+      "network",
+      "nodejs"
+    ],
+    "imgs": [],
+    "branch": "master"
+  }
+]

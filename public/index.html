@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>小Git书 · 发现开源好物</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/icons.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="/" onclick="event.preventDefault()" data-act="home" aria-label="小Git书首页">
+        <svg width="143" height="44" viewBox="0 0 143 44" aria-hidden="true">
+          <defs>
+            <linearGradient id="logo-rainbow" x1="0%" y1="15%" x2="100%" y2="85%">
+              <stop stop-color="#ed235d"/>
+              <stop offset=".18" stop-color="#ed5720"/>
+              <stop offset=".32" stop-color="#e79b00"/>
+              <stop offset=".48" stop-color="#04a763"/>
+              <stop offset=".63" stop-color="#009abb"/>
+              <stop offset=".8" stop-color="#3856e8"/>
+              <stop offset="1" stop-color="#a02bce"/>
+            </linearGradient>
+          </defs>
+          <rect width="143" height="44" rx="16" fill="url(#logo-rainbow)"/>
+          <g fill="white">
+            <g id="reading-cat">
+              <path d="M10 19Q8 15 10 11L10 5Q10 3 12 4L17 7Q22 6 27 7L32 4Q34 3 34 5V11Q36 15 34 19L22 23Z" stroke="#0d0d0f" stroke-width="1.6" stroke-linejoin="round"/>
+              <g fill="#0d0d0f">
+                <ellipse cx="16.5" cy="13" rx="1.4" ry="1.9"/>
+                <ellipse cx="27.5" cy="13" rx="1.4" ry="1.9"/>
+                <path d="M20.5 14Q22 13.4 23.5 14Q22 17 20.5 14Z"/>
+              </g>
+              <path d="M8 18Q15 17.5 22 21Q29 17.5 36 18V34Q29 34 22 38Q15 34 8 34Z" stroke="#0d0d0f" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M22 21V37" stroke="#0d0d0f" stroke-width="1.4"/>
+              <g stroke="#0d0d0f" stroke-width="1.5">
+                <rect x="4.5" y="22" width="9" height="8" rx="4"/>
+                <rect x="30.5" y="22" width="9" height="8" rx="4"/>
+              </g>
+              <path d="M26 24V31M26 28Q29 28 29 25" stroke="#0d0d0f" stroke-width="1.25" fill="none"/>
+              <g fill="#0d0d0f"><circle cx="26" cy="24" r="1.1"/><circle cx="26" cy="31" r="1.1"/><circle cx="29" cy="25" r="1.1"/></g>
+            </g>
+            <path d="M88 18h5v15h-5zM98 13h5v5h4v4h-4v5.5q0 2 4 1.3V33q-9 1.6-9-5v-6h-3v-4h3Z"/>
+            <circle cx="90.5" cy="13" r="2.8"/>
+          </g>
+          <g fill="none" stroke="white" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M54 11v19q0 3-4 2M46.5 18q-.8 6-3.5 10M61.5 18q1 6 3.5 10"/>
+            <path d="M83 15c-5-6-14-2-14 7s10 13 15 7v-6h-6"/>
+            <path d="M112 15h14q2 0 2 2v5m-18 0h21q2 0 2 2v6q0 3-5 2M118 11v22"/>
+          </g>
+          <circle cx="133" cy="12" r="2.2" fill="white"/>
+        </svg>
+      </a>
+      <form id="search">
+        <input
+          id="query"
+          placeholder="搜索开源项目、开发者或关键词"
+          autocomplete="off"
+        /><kbd>/</kbd><button title="搜索"><i data-lucide="search"></i></button>
+      </form>
+      <div class="account">
+        <button data-nav="AI 探索" class="status">
+          <span></span>DeepSeek 4.1 Flash</button
+        ><button data-nav="设置" title="设置">
+          <i data-lucide="settings-2"></i></button
+        ><button class="avatar" data-nav="我的">🐱</button>
+      </div>
+    </header>
+    <aside></aside>
+    <main>
+      <div id="top"></div>
+      <div id="feed"></div>
+      <div id="end"></div>
+    </main>
+    <dialog></dialog>
+    <div id="toast"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
