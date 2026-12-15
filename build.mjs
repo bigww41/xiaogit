@@ -15,8 +15,14 @@ const html = read("public/index.html")
   .replace('<script src="/icons.js"></script>',()=>'<script>'+read("node_modules/lucide/dist/umd/lucide.min.js")+'</script>')
   .replace('<script type="module" src="/app.js"></script>',()=>'<script type="module">'+script.replaceAll('</script','<\\/script')+'</script>');
 fs.mkdirSync("docs",{recursive:true});
-fs.writeFileSync("docs/index.html",html);
+const licenses = read("LICENSE")+"\n"+read("node_modules/lucide/LICENSE");
+fs.writeFileSync("docs/index.html",html+"\n<!--\n"+licenses+"\n-->\n");
+for (const file of ["docs/LICENSE.txt","dsh/LICENSE","workbuddy/LICENSE","workbuddy/skills/xiaogit/LICENSE"]) fs.copyFileSync("LICENSE",file);
 fs.copyFileSync("node_modules/lucide/LICENSE","docs/lucide-LICENSE.txt");
 
 fs.copyFileSync("docs/index.html","workbuddy/skills/xiaogit/xiaogit.html");
 fs.copyFileSync("docs/lucide-LICENSE.txt","workbuddy/skills/xiaogit/lucide-LICENSE.txt");
+const notice = html.split('<h2 id="noticeTitle">')[1].split('<div class="prefs" id="firstChoices">')[0]
+  .replace(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g, "[$2]($1)")
+  .replace(/<[^>]*>/g, "").split("\n").map(line => line.trim()).filter(Boolean);
+fs.writeFileSync("NOTICE.md", "# "+notice.join("\n\n")+"\n");

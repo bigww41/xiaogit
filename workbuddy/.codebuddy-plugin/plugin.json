@@ -1,6 +1,7 @@
 {
   "name": "xiaogit",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "license": "MIT",
   "description": "在 WorkBuddy 内置预览中打开小Git书，发现、搜索和收藏 GitHub 开源项目。",
   "author": {"name": "bigww41"},
   "skills": ["./skills/xiaogit"]

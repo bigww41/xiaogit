@@ -73,6 +73,32 @@
       <div id="end"></div>
     </main>
     <dialog></dialog>
+    <dialog id="notice" aria-labelledby="noticeTitle">
+      <div class="notice-body">
+        <strong>小Git书 · RED.git</strong>
+        <h2 id="noticeTitle">使用与隐私声明</h2>
+        <p>小Git书由 bigww41 维护，用于发现公开的 GitHub 项目。项目、图片和商标归各自权利人所有。内容筛选可能遗漏或误判，外部链接和代码请自行核实。未成年人请在监护人指导下使用。</p>
+        <p><b>联网范围</b>　网页版由 GitHub Pages 托管。浏览时 GitHub 和精选图片来源站点可收到 IP 地址等网络信息。搜索词、筛选条件和启用个性化后的推荐主题会发往 GitHub，部分服务位于境外。</p>
+        <p><b>本机数据</b>　收藏、点赞、留言、关注、设置及 AI 用量保存在当前浏览器，直到自行清除或浏览器移除。可随时在设置中更改选择、清空本机数据。</p>
+        <p><b>可选 AI</b>　使用 AI 时，需求、提示词、相关项目摘要及启用个性化后的偏好可能发送至 DeepSeek 或自选接口。自动 AI 推荐另需开启，会发送互动摘要。密钥仅本次页面使用。请勿输入敏感信息，生成结果请核实。</p>
+        <p>本站原创代码采用 MIT 许可。<a href="https://github.com/bigww41/xiaogit/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">许可全文</a> · <a href="https://github.com/bigww41/xiaogit/issues/new" target="_blank" rel="noopener noreferrer">内容举报与反馈</a>（公开，请勿提交个人信息）</p>
+        <div class="prefs" id="firstChoices">
+          <label><input type="checkbox" id="firstPersonal">个性化推荐</label>
+          <small>根据收藏、点赞、关注和已有浏览记录调整排序及检索主题。</small>
+          <label><input type="checkbox" id="firstRecord">记录浏览行为</label>
+          <small>在本机保存曝光、点击、停留、历史和上次页面。两项都可不选。</small>
+        </div>
+      </div>
+      <footer><button id="enterApp" class="primary">按所选设置进入</button></footer>
+    </dialog>
+    <dialog id="erase" aria-labelledby="eraseTitle">
+      <div class="notice-body">
+        <h2 id="eraseTitle">清除全部个人数据？</h2>
+        <p>将删除当前浏览器中小Git书的收藏、留言、历史、活动、偏好、配置、调用记录和本次页面密钥。此操作无法撤销。其他设备、已导出的文件、第三方记录和服务器环境变量不受影响。</p>
+        <small id="eraseError" role="alert"></small>
+      </div>
+      <footer><button id="cancelErase" class="pill">取消</button><button id="confirmErase" class="primary">确认清除</button></footer>
+    </dialog>
     <div id="toast"></div>
     <script type="module" src="/app.js"></script>
   </body>

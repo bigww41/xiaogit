@@ -940,3 +940,21 @@ button:disabled {
   height: 1px;
   background: #dcdde2;
 }
+#notice, #erase {
+  width: min(580px, 94vw);
+  height: auto;
+  max-height: 90dvh;
+  box-shadow: 0 24px 80px #15151b33;
+}
+#notice[open], #erase[open] {display:flex; flex-direction:column}
+.notice-body {padding: 26px 28px 0; overflow:auto; line-height:1.65; font-size:14px}
+.notice-body h2 {margin:4px 0 14px; font-size:23px}
+.notice-body p {margin:12px 0; color:#454550}
+.notice-body strong, .notice-body a, #eraseError, #clearData {color:var(--red)}
+.notice-body label {display:block; font-weight:600; cursor:pointer}
+.notice-body input {accent-color:var(--red); margin:0 8px 0 0}
+.notice-body small {line-height:1.5}
+.notice-body .prefs {margin:16px 0 0}
+#notice footer, #erase footer {padding:16px 28px; display:flex; gap:12px; justify-content:flex-end}
+#notice footer button {width:100%; justify-content:center; min-height:42px}
+.owner-mark {display:inline-grid; place-items:center; flex:none; width:24px; height:24px; background:#eeeef5; color:#515161; border-radius:50%; font-size:12px; font-weight:bold}
