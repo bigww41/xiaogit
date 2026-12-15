@@ -1,6 +1,6 @@
 {
   "name": "dsh-xiaogit",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "license": "MIT",
   "type": "module",
   "description": "小Git书 · 在侧栏浏览和收藏 GitHub 开源项目",

@@ -1858,6 +1858,10 @@ $("#confirmErase").onclick = async () => {
     $("#key").value = "";
     storage.removeItem("xgitPage");
     storage.removeItem("xgit");
+    try {
+      sessionStorage.removeItem("xgitNextPage");
+      sessionStorage.removeItem("xgitNextMixed");
+    } catch {}
     if (journal) {
       await new Promise((resolve, reject) => {
         const tx = journal.transaction("events", "readwrite");
@@ -2467,6 +2471,46 @@ const observer = new IntersectionObserver(
   { rootMargin: "200px" },
 );
 const latestBatch = new Set();
+// Query strings stay in memory. Only numeric home pagination positions
+// survive a reload in this tab when activity recording is off.
+const generalQuery = "stars:>2000";
+const cursors = new Map();
+let generalPage = state.recording ? state.nextGeneralPage : 0;
+let mixedPage = state.recording ? state.nextMixedPage : 0;
+try {
+  generalPage ||= Number(sessionStorage.getItem("xgitNextPage"));
+  mixedPage ||= Number(sessionStorage.getItem("xgitNextMixed"));
+} catch {}
+if (!(mixedPage >= 1 && mixedPage <= 40)) mixedPage = 1;
+if (!(generalPage >= 1 && generalPage <= 40))
+  generalPage = 1 + Math.floor(Math.random() * 12);
+function cursorKey(query) {
+  return page + "/" + cat + "/" + query.toLowerCase();
+}
+function saveCursor(query, cursor) {
+  if (page === "热榜") return;
+  const next = cursor > 40 ? 1 : cursor;
+  if (page === "发现" && !cat) {
+    const mixed = query !== generalQuery;
+    if (mixed) mixedPage = next;
+    else generalPage = next;
+    try {
+      sessionStorage.setItem(mixed ? "xgitNextMixed" : "xgitNextPage", String(next));
+    } catch {}
+    if (state.recording) {
+      if (mixed) state.nextMixedPage = next;
+      else state.nextGeneralPage = next;
+      persist();
+    }
+  } else {
+    if (cursors.size >= 64) cursors.delete(cursors.keys().next().value);
+    cursors.set(cursorKey(query), next);
+  }
+}
+function firstPage(query) {
+  if (page === "发现" && !cat && query.startsWith("topic:")) return mixedPage;
+  return cursors.get(cursorKey(query)) || 1;
+}
 function draw(items) {
   observer.disconnect();
   impressions.disconnect();
@@ -2824,9 +2868,13 @@ function render(restoring = false) {
           tagChips([t], true) +
           "</div>";
     }
+    // Keep curated cards as an offline fallback, below the live batch.
+    if (!cat && !restoring && !state.personal && items.length) {
+      const start = Math.floor(Math.random() * items.length);
+      items = items.slice(start).concat(items.slice(0, start));
+    }
     draw(items);
-    if (!restoring && (cat || (!cat && (suggestTopic() || state.round))))
-      more();
+    if (!restoring) more();
   } else if (page === "热榜") {
     topbar.innerHTML += tabs([
       "精选项目 Star 榜",
@@ -2960,7 +3008,8 @@ async function more(refresh = false) {
   const stamp = epoch,
     aiPage = page === "AI 探索";
   if (aiPage && !exploration) return;
-  const first = morePage === 1;
+  const first = morePage === 1 && !refresh;
+  const startPage = first ? firstPage(q) : morePage;
   busy = true;
   loadError = "";
   footer();
@@ -2968,7 +3017,8 @@ async function more(refresh = false) {
   if (trigger) trigger.disabled = true;
   const already = new Set(list.map((x) => x.id.toLowerCase()));
   let fresh = [],
-    cursor = morePage,
+    cursor = startPage,
+    nextGeneral = generalPage,
     query = q;
   const personal = page === "发现" && !cat;
   try {
@@ -2980,7 +3030,10 @@ async function more(refresh = false) {
     ) {
       const mixed = personal && query.startsWith("topic:");
       const broad = mixed && cursor % 2 === 0;
-      const batch = mixed ? Math.ceil(cursor / 2) : cursor;
+      // The public pool rotates independently from topic pagination. Limit
+      // each feed to 40 requests even when its starting point is page 40.
+      const general = personal && (broad || query === generalQuery);
+      const batch = general ? nextGeneral : mixed ? Math.ceil(cursor / 2) : cursor;
       const data = await api(
         "/search?page=" +
           batch +
@@ -2988,6 +3041,7 @@ async function more(refresh = false) {
           encodeURIComponent(broad ? "stars:>2000" : query),
       );
       if (stamp !== epoch) return;
+      if (general) nextGeneral = data.length < 24 ? 1 : batch % 40 + 1;
       cursor++;
       for (const x of reviewProjects(data)) {
         const id = x.id.toLowerCase();
@@ -2996,10 +3050,15 @@ async function more(refresh = false) {
         if (!db.has(x.id)) db.set(x.id, x);
         fresh.push(db.get(x.id));
       }
+      // A previously populated page may disappear as GitHub results change.
+      if (!data.length && first && batch > 1 && attempt === 0 && !mixed) {
+        cursor = 1;
+        continue;
+      }
       if (data.length < 24) {
         if (mixed && !broad) {
-          query = "stars:>2000";
-          cursor = batch;
+          query = generalQuery;
+          cursor = 1;
         } else cursor = 41;
       }
     }
@@ -3012,6 +3071,9 @@ async function more(refresh = false) {
       exploration.notice = result.notice;
       fresh = result.items;
     } else if (personal) fresh = rank(fresh);
+    if (nextGeneral !== generalPage) saveCursor(generalQuery, nextGeneral);
+    if (personal && query !== q) saveCursor(q, startPage === 2 ? 1 : 2);
+    if (!personal || query !== generalQuery) saveCursor(query, cursor);
     morePage = cursor;
     q = query;
     if (board() && page === "发现") fresh = boardRank(fresh, board());
@@ -3019,9 +3081,8 @@ async function more(refresh = false) {
       latestBatch.clear();
       for (const x of fresh) latestBatch.add(x.id);
     }
-    let next = refresh ? [...fresh, ...list] : [...list, ...fresh];
-    if (personal && first && !refresh && scrollY < 100 && !dialog.open)
-      next = rank(next);
+    const prepend = refresh || (first && page !== "热榜" && scrollY < 100 && !dialog.open);
+    let next = prepend ? [...fresh, ...list] : [...list, ...fresh];
     if (page === "热榜")
       next = board()
         ? boardRank(next, board())
@@ -3721,6 +3782,7 @@ function start() {
     render(true);
     exploration = last.exploration || null;
     morePage = last.morePage;
+    if (page === "发现" && !cat) q = last.q;
     if (page === "AI 探索" && exploration) q = last.q;
     if (last.items.length) {
       const restored = reviewProjects(
@@ -3744,6 +3806,11 @@ function start() {
     }
     lastY = last.y;
     scrollTo(0, last.y);
+    // An explicit browser reload at the top asks for new cards. A normal
+    // reopen, reading position or open detail still restores exactly.
+    if (["发现", "搜索"].includes(page) && !last.detail && !last.y && list.length &&
+        performance.getEntriesByType("navigation")[0]?.type === "reload")
+      more(true);
     if (last.detail && list.some((x) => x.id === last.detail)) {
       detail(db.get(last.detail), true);
       if (last.index < active.imgs.length) {
