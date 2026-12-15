@@ -113,7 +113,36 @@ async function api(url, body) {
   if (!r.ok) throw Error(j.error || "请求失败");
   return j;
 }
-let seed = await api("/data.json"),
+// Review before ranking or requesting images. Keep the raw page size for pagination.
+function politicalText(value) {
+  const text = String(value ?? "")
+    .normalize("NFKC")
+    .replace(/\p{Cf}/gu, "")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .replace(/[^a-z0-9\p{Script=Han}]+/gu, " ");
+  const zh = text.replaceAll(" ", "");
+  return /政治|政党|政黨|党派|黨派|政权|政權|独裁|獨裁|专制|專制|极权|極權|共产[党黨]|共產[党黨]|中共(?!享|用|有|同|存|计|計|包含)|反共|反政府|国民党|國民黨|民进党|民進黨|总统|總統|大选|大選|竞选|競選|选举|選舉|公投|民主运动|民主運動|意识形态|意識形態|习近平|習近平|特朗普|川普|拜登|普京|泽连斯基|天安门事件|六四事件|台独|港独|台獨|港獨/.test(zh) ||
+    /\b(?:geo ?politics?|geo ?political|politics?|political(?:ly)?|politicians?|dictator(?:ship)?s?|propaganda|authoritarianism|totalitarianism|communis[mt]s?|fascis[mt]s?|nationalism|democracy|referendums?|presidential|parliament(?:ary)?|republican party|democratic party|anti government|xi jinping|donald trump|joe biden|vladimir putin|tiananmen massacre)\b/.test(text) ||
+    /\belections?\b/.test(text.replace(/\bleader elections?\b/g, ""));
+}
+function allowedProject(x) {
+  return x && ![x.id, x.title, x.desc, ...(x.topics || [])].some(politicalText);
+}
+function allowedImage(url) {
+  try {
+    return !politicalText(decodeURIComponent(url));
+  } catch {
+    return false;
+  }
+}
+function reviewProjects(items) {
+  return items.filter(allowedProject).map((x) => {
+    x.imgs = (x.imgs || []).filter(allowedImage);
+    return x;
+  });
+}
+let seed = reviewProjects(await api("/data.json")),
   ready = (await api("/status")).ready,
   key = "",
   page = "发现",
@@ -130,7 +159,7 @@ let seed = await api("/data.json"),
   mode = 0,
   offset = 0;
 const db = new Map(
-  [...Object.values(state.extra), ...seed].map((x) => [x.id, x]),
+  [...reviewProjects(Object.values(state.extra)), ...seed].map((x) => [x.id, x]),
 );
 const owner = (x) => x.id.split("/")[0],
   name = (x) => x.id.split("/")[1],
@@ -309,6 +338,7 @@ function interestEvidence() {
     return map.get(tag);
   }
   for (const tag of state.pins) {
+    if (politicalText(tag)) continue;
     const e = entry(tag);
     e.explicit = true;
     e.score += 9;
@@ -322,6 +352,7 @@ function interestEvidence() {
     if (
       event.type === "tag" &&
       validTag(event.tags[0]) &&
+      !politicalText(event.tags[0]) &&
       age <= 7 * 86400000
     ) {
       const e = entry(event.tags[0]);
@@ -675,12 +706,12 @@ const observer = new IntersectionObserver(
       if (!x || x.loaded || x.pending) return;
       x.pending = true;
       try {
-        x.imgs = await api(
+        x.imgs = (await api(
           "/images?id=" +
             encodeURIComponent(x.id) +
             "&b=" +
             encodeURIComponent(x.branch),
-        );
+        )).filter(allowedImage);
         if (x.imgs.length) {
           for (const a of feed.querySelectorAll("article"))
             if (a.dataset.id === x.id)
@@ -708,9 +739,10 @@ function draw(items) {
   const split = list.findIndex(x => !latestBatch.has(x.id));
   if (split > 0) {
     drawBatch(list.slice(0, split), count, 0);
-    const divider = document.createElement("hr");
+    const divider = document.createElement("div");
     divider.className = "batch-divider";
-    divider.setAttribute("aria-label", "以下为上一批项目");
+    divider.setAttribute("role", "separator");
+    divider.textContent = "上次看到这里";
     feed.append(divider);
     drawBatch(list.slice(split), count, split);
   } else {
@@ -1112,17 +1144,18 @@ function render(restoring = false) {
       esc(state.url ? state.model : "DeepSeek 4.1 Flash") +
       " · 思考已关闭 · 点击探索将调用模型</div>";
   } else if (page === "收藏") {
-    topbar.innerHTML += tabs(["项目", "标签 · " + state.pins.length]);
+    const pins = state.pins.filter((tag) => !politicalText(tag));
+    topbar.innerHTML += tabs(["项目", "标签 · " + pins.length]);
     if (mode)
-      topbar.innerHTML += state.pins.length
-        ? tagChips(state.pins)
+      topbar.innerHTML += pins.length
+        ? tagChips(pins)
         : "<p>在项目详情中点击标签旁的书签即可收藏。</p>";
     else draw(state.save.map((id) => db.get(id)));
   } else if (page === "设置") settings();
   else if (page === "我的") {
     topbar.innerHTML +=
       '<div class="row"><div class="avatar row" style="justify-content:center">🐱</div><b>本地探索者</b>　已浏览 ' +
-      state.history.length +
+      state.history.filter((id) => db.has(id)).length +
       " 个项目 · 关注 " +
       state.follow.length +
       " 位作者</div>" +
@@ -1215,7 +1248,7 @@ async function more(refresh = false) {
       );
       if (stamp !== epoch) return;
       cursor++;
-      for (const x of data) {
+      for (const x of reviewProjects(data)) {
         const id = x.id.toLowerCase();
         if (already.has(id) || has("hide", x)) continue;
         already.add(id);
@@ -1517,7 +1550,8 @@ async function selectAI(candidates, text, stamp) {
     const x = candidates[i];
     if (!db.has(x.id)) db.set(x.id, x);
     const item = db.get(x.id);
-    if (title && !seed.includes(item)) item.title = title.slice(0, 60);
+    if (title && !seed.includes(item) && !politicalText(title))
+      item.title = title.slice(0, 60);
     items.push(item);
   }
   for (const m of raw.matchAll(/^\s*(\d{1,2})\s*[|｜]\s*(.+)$/gm))
@@ -1923,11 +1957,10 @@ function start() {
     morePage = last.morePage;
     if (page === "AI 探索" && exploration) q = last.q;
     if (last.items.length) {
-      const restored = last.items.map((x) => {
-        if (typeof x === "string") return db.get(x);
-        db.set(x.id, x);
-        return x;
-      });
+      const restored = reviewProjects(
+        last.items.map((x) => typeof x === "string" ? db.get(x) : x),
+      );
+      for (const x of restored) db.set(x.id, x);
       for (const id of last.latestBatch || []) latestBatch.add(id);
       draw(restored);
     }
