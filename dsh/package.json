@@ -1,12 +1,23 @@
 {
   "name": "dsh-xiaogit",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "license": "MIT",
   "type": "module",
   "description": "小Git书 · 在侧栏浏览和收藏 GitHub 开源项目",
-  "exports": {".": "./index.js", "./client": "./client.js"},
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js"
+  },
   "dsh": {
-    "bundle": {"patch": "./cordis.patch.yml"},
-    "client": {"platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-conversation"]}
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
   }
 }
