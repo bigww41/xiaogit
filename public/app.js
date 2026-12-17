@@ -168,16 +168,20 @@ function reloadClean() {
   stopped = true;
   location.reload();
 }
-window.addEventListener("storage", (e) => {
-  if (e.key !== "xgit" || stopped) return;
-  const next = JSON.parse(e.newValue || "{}");
-  if (!e.newValue || next.personal !== state.personal || next.recording !== state.recording || next.ack !== state.ack)
+function checkPrivacy(value) {
+  if (stopped) return;
+  const next = JSON.parse(value || "{}");
+  if (!value || next.personal !== state.personal || next.recording !== state.recording || next.ack !== state.ack)
     reloadClean();
+}
+window.addEventListener("storage", (e) => {
+  if (e.key === "xgit") checkPrivacy(e.newValue);
 });
 window.addEventListener("pageshow", (e) => {
-  if (e.persisted) reloadClean();
+  if (e.persisted && state.ack === 1) checkPrivacy(storage.xgit);
 });
-if (state.ack !== 1) {
+const firstVisit = state.ack !== 1;
+if (firstVisit) {
   notice.oncancel = e => e.preventDefault();
   notice.showModal();
   await new Promise(resolve => {
@@ -251,6 +255,119 @@ const owner = (x) => x.id.split("/")[0],
   name = (x) => x.id.split("/")[1],
   avatar = (x) =>
     `<img src="https://github.com/${owner(x)}.png?size=64" alt="">`;
+function authorButton(x) {
+  return `<button class="author" data-act="author" title="浏览 ${esc(owner(x))} 的项目">${avatar(x)}<span>${esc(owner(x))}</span></button>`;
+}
+function authorQuery(query) {
+  return /^user:([a-z0-9-]+)$/i.exec(query)?.[1] || "";
+}
+function authorProjects(author) {
+  return [...db.values()]
+    .filter(x => owner(x).toLowerCase() === author.toLowerCase() && !has("hide", x))
+    .sort((a, b) => b.stars - a.stars);
+}
+// Each author advances independently. Keep the prefix already read in place.
+const followPages = new Map();
+function followQueues(shown) {
+  const seen = new Set(shown.map(x => x.id.toLowerCase()));
+  const groups = new Map(state.follow.map(author => [author, []]));
+  for (const x of db.values()) {
+    const items = groups.get(owner(x));
+    const id = x.id.toLowerCase();
+    if (!items || seen.has(id) || has("hide", x)) continue;
+    seen.add(id);
+    items.push(x);
+  }
+  for (const items of groups.values()) items.sort((a, b) => b.stars - a.stars);
+  return groups;
+}
+function appendFollows(limit, firstRound = false) {
+  const shown = list.filter(x => has("follow", x) && !has("hide", x));
+  const groups = followQueues(shown);
+  const authors = [...groups.keys()];
+  const start = shown.length ? authors.indexOf(owner(shown.at(-1))) + 1 : 0;
+  const order = authors.slice(start).concat(authors.slice(0, start));
+  const next = [];
+  while (next.length < limit) {
+    const before = next.length;
+    for (const author of order) {
+      const items = groups.get(author);
+      if (items.length) next.push(items.shift());
+      if (next.length === limit) break;
+    }
+    if (firstRound || next.length === before) break;
+  }
+  const remaining = authors.some(author =>
+    groups.get(author).length || (followPages.get(author) || 1) <= 40);
+  morePage = remaining ? 1 : 41;
+  draw(shown.concat(next));
+}
+async function moreFollows() {
+  const stamp = epoch;
+  const size = Math.max(24, state.follow.length);
+  const quota = Math.ceil(size / state.follow.length);
+  busy = true;
+  loadError = "";
+  footer();
+  const seen = new Set(list.map(x => x.id));
+  for (const [author, items] of followQueues(list)) {
+    let cursor = followPages.get(author) || 1;
+    if (items.length >= quota || cursor > 40) continue;
+    try {
+      // A restored feed may already contain every project on the first pages.
+      do {
+        const data = await api("/search?page=" + cursor + "&q=" + encodeURIComponent("user:" + author));
+        if (stamp !== epoch || stopped) return;
+        if (!state.follow.includes(author)) break;
+        let available = false;
+        for (const x of reviewProjects(data)) {
+          if (owner(x) !== author || has("hide", x)) continue;
+          if (!db.has(x.id)) db.set(x.id, x);
+          if (!seen.has(x.id)) available = true;
+        }
+        cursor = data.length < 24 ? 41 : cursor + 1;
+        followPages.set(author, cursor);
+        if (available || items.length) break;
+      } while (cursor <= 40);
+    } catch (error) {
+      if (stamp !== epoch || stopped) return;
+      loadError = error.message;
+    }
+  }
+  busy = false;
+  appendFollows(size);
+}
+async function loadAuthorPreview(author, exclude) {
+  const data = await api("/search?page=1&q=" + encodeURIComponent("user:" + author));
+  if (stopped || !state.follow.includes(author)) return;
+  const preview = reviewProjects(data)
+    .filter(item => owner(item).toLowerCase() === author.toLowerCase()
+      && item.id !== exclude && !has("hide", item))
+    .slice(0, 3);
+  for (const item of preview) {
+    if (!db.has(item.id)) db.set(item.id, item);
+  }
+}
+async function previewAuthor(x) {
+  const box = $("#authorPreview");
+  box.hidden = !has("follow", x);
+  if (box.hidden) return;
+  const author = owner(x);
+  function display(message) {
+    const others = authorProjects(author).filter(y => y.id !== x.id).slice(0, 3);
+    box.innerHTML = `<div class="row"><b>作者的其他项目</b><button data-act="author" class="push">查看更多 ${icon("chevron-right")}</button></div>` +
+      (others.map(y => `<button data-act="related" data-project="${esc(y.id)}"><span>${esc(name(y))}</span><small>★ ${stars(y)}</small></button>`).join("") ||
+        `<small>${message}</small>`);
+    icons();
+  }
+  display("正在查找其他项目…");
+  try {
+    await loadAuthorPreview(author, x.id);
+    if (box.isConnected) display("暂无其他公开项目");
+  } catch {
+    if (box.isConnected) display("暂时无法加载，点「查看更多」重试");
+  }
+}
 const stars = (x) =>
   x.stars >= 1000 ? (x.stars / 1000).toFixed(1) + "k" : x.stars;
 const has = (k, x) => state[k].includes(k === "follow" ? owner(x) : x.id);
@@ -747,6 +864,7 @@ function search(value) {
     more(true);
     return;
   }
+  rememberFeed();
   q = value;
   page = "搜索";
   mode = 0;
@@ -883,7 +1001,12 @@ function draw(items) {
 function drawBatch(items, count, offset) {
   const grid = document.createElement("div");
   grid.className = "feed-group";
-  grid.innerHTML = '<div class="col"></div>'.repeat(count);
+  // Keep the visual and keyboard reading orders identical for the mixed feed.
+  const mixed = page === "关注";
+  if (mixed) {
+    grid.classList.add("following-grid");
+    grid.style.gridTemplateColumns = `repeat(${count}, minmax(0, 1fr))`;
+  } else grid.innerHTML = '<div class="col"></div>'.repeat(count);
   feed.append(grid);
   const heights = Array(count).fill(0);
   items.forEach((x, position) => {
@@ -891,13 +1014,15 @@ function drawBatch(items, count, offset) {
     let col = heights.indexOf(Math.min(...heights)),
       h = [1.13, 0.91, 1.19, 0.83, 1.02, 0.86, 1.16, 0.97][i % 8];
     heights[col] += h + (x.title.length > 16 ? 0.45 : 0.35);
-    grid.children[col].insertAdjacentHTML(
+    const container = mixed ? grid : grid.children[col];
+    if (mixed) h = 0.92;
+    container.insertAdjacentHTML(
       "beforeend",
-      `<article data-id="${x.id}" tabindex="0"><div class="cover" style="aspect-ratio:1/${h}"><div class="art">${pic(x)}</div><div class="tag row">${icon("star")}${stars(x)}</div>${btn("不感兴趣", "eye-off", "", "dots")}<span class="repo">${page === "热榜" ? "#" + (i + 1) + "  " : ""}${esc(name(x))}</span></div><h3>${esc(x.title)}</h3>${x.title === name(x) && x.desc ? `<div class="summary">${esc(x.desc)}</div>` : ""}<div class="meta">${avatar(x)}<span>${owner(x)}</span>${btn("点赞", "heart", has("like", x) ? "已赞" : "", "push " + (has("like", x) ? "on" : ""))}</div></article>`,
+      `<article data-id="${x.id}" tabindex="0"><div class="cover" style="aspect-ratio:1/${h}"><div class="art">${pic(x)}</div><div class="tag row">${icon("star")}${stars(x)}</div>${btn("不感兴趣", "eye-off", "", "dots")}<span class="repo">${page === "热榜" ? "#" + (i + 1) + "  " : ""}${esc(name(x))}</span></div><h3>${esc(x.title)}</h3>${x.title === name(x) && x.desc ? `<div class="summary">${esc(x.desc)}</div>` : ""}<div class="meta">${authorButton(x)}${btn("点赞", "heart", has("like", x) ? "已赞" : "", "push " + (has("like", x) ? "on" : ""))}</div></article>`,
     );
-    if (state.recording) impressions.observe(grid.children[col].lastChild);
+    if (state.recording) impressions.observe(container.lastChild);
     if (!x.imgs.length && !x.loaded && !seed.includes(x))
-      observer.observe(grid.children[col].lastChild.querySelector(".art"));
+      observer.observe(container.lastChild.querySelector(".art"));
   });
 }
 // AI proposes data only. The same local functions query and rank every saved board.
@@ -931,8 +1056,8 @@ function ruleHeader(current) {
     "</p>"
   );
 }
-function addRuleButton() {
-  const title = page === "发现" ? "添加首页标签" : "新建榜单";
+function addRuleButton(home = page === "发现") {
+  const title = home ? "添加首页标签" : "新建榜单";
   return (
     '<button class="board-add" data-act="boardNew" title="' +
     title +
@@ -1081,6 +1206,7 @@ async function boardAction(a, b) {
       b.textContent = "确认删除此" + label;
       return;
     }
+    if (home) feeds.delete(board());
     rules.splice(index, 1);
     cat = mode = 0;
     persist();
@@ -1134,8 +1260,11 @@ async function boardAction(a, b) {
     )
       return toast("这个名称已使用，请换一个名称");
     r.wish = $("#wish").value.trim();
-    if (el.dataset.edit === "yes") rules[index] = r;
-    else if (home) cat = cats.length + rules.push(r) - 1;
+    if (home && el.dataset.edit !== "yes") rememberFeed();
+    if (el.dataset.edit === "yes") {
+      if (home) feeds.delete(board());
+      rules[index] = r;
+    } else if (home) cat = cats.length + rules.push(r) - 1;
     else mode = 2 + rules.push(r);
     persist();
     scrollTo(0, 0);
@@ -1143,7 +1272,7 @@ async function boardAction(a, b) {
   }
 }
 
-function tabs(arr) {
+function tabs(arr, home = page === "发现") {
   return (
     '<div class="tabs">' +
     arr
@@ -1152,15 +1281,25 @@ function tabs(arr) {
           "tab" + i,
           "",
           t,
-          (page === "发现" ? cat : mode) === i ? "sel" : "",
+          (home ? cat : mode) === i ? "sel" : "",
         ),
       )
       .join("") +
-    (page === "发现"
-      ? addRuleButton() + btn("refresh", "shuffle", "换一批", "refresh")
+    (home
+      ? addRuleButton(true) + btn("refresh", "shuffle", "换一批", "refresh")
       : "") +
     "</div>"
   );
+}
+// Keep discovery tabs in memory only. Custom rules can move when a tab is deleted.
+const feeds = new Map();
+let suggested = "";
+function rememberFeed() {
+  if (page !== "发现" || (busy && !list.length)) return;
+  feeds.set(board() || cat, {
+    list, q, suggested, morePage, loadError, y: scrollY,
+    batch: [...latestBatch], seen: [...viewed],
+  });
 }
 function render(restoring = false) {
   viewed.clear();
@@ -1179,9 +1318,36 @@ function render(restoring = false) {
       ...cats,
       ...state.channels.map((r) => esc(r.name)),
     ]);
+    const saved = !restoring && feeds.get(board() || cat);
+    if (saved) {
+      feeds.delete(board() || cat);
+      ({ q, suggested, morePage, loadError } = saved);
+      for (const id of saved.batch) latestBatch.add(id);
+      for (const id of saved.seen) viewed.add(id);
+    }
+    if (board()) {
+      topbar.innerHTML += ruleHeader(board());
+    } else if (!cat) {
+      if (!saved) suggested = suggestTopic();
+      if (state.personal && state.general)
+        topbar.innerHTML +=
+          '<div class="row muted resume">综合推荐' +
+          btn("resume", "rotate-ccw", "恢复兴趣标签", "pill") +
+          "</div>";
+      if (suggested)
+        topbar.innerHTML +=
+          '<div class="row muted">根据兴趣推荐 ' +
+          tagChips([suggested], true) +
+          "</div>";
+    }
+    if (saved) {
+      draw(saved.list);
+      lastY = saved.y;
+      scrollTo(0, saved.y);
+      return;
+    }
     if (board()) {
       q = boardQuery(board());
-      topbar.innerHTML += ruleHeader(board());
       draw([]);
       if (!restoring) more();
       return;
@@ -1191,8 +1357,7 @@ function render(restoring = false) {
       (x) => !cat || x.cat === (cat === 1 ? "AI" : cats[cat]),
     );
     if (!cat) {
-      const t = suggestTopic();
-      if (t) q = "topic:" + t;
+      if (suggested) q = "topic:" + suggested;
       if (
         state.round ||
         state.recent.length ||
@@ -1201,16 +1366,6 @@ function render(restoring = false) {
         state.like.length
       )
         items = rank(items);
-      if (state.personal && state.general)
-        topbar.innerHTML +=
-          '<div class="row muted resume">综合推荐' +
-          btn("resume", "rotate-ccw", "恢复兴趣标签", "pill") +
-          "</div>";
-      if (t)
-        topbar.innerHTML +=
-          '<div class="row muted">根据兴趣推荐 ' +
-          tagChips([t], true) +
-          "</div>";
     }
     // Keep curated cards as an offline fallback, below the live batch.
     if (!cat && !restoring && !state.personal && items.length) {
@@ -1242,6 +1397,13 @@ function render(restoring = false) {
   } else if (page === "搜索") {
     const topic =
       q.startsWith("topic:") && validTag(q.slice(6)) ? q.slice(6) : "";
+    const author = authorQuery(q);
+    if (author) {
+      topbar.innerHTML = `<div class="row results-head"><h2>${esc(author)} 的项目</h2>${btn("clearSearch", "x", "", "clear-search push")}</div>`;
+      draw(authorProjects(author).slice(0, 3));
+      if (!restoring) more();
+      return;
+    }
     topbar.innerHTML = topic
       ? '<div class="row"><h2>标签</h2>' + tagChips([topic]) + "</div>"
       : "<h2>搜索「" + esc(q) + "」</h2>";
@@ -1299,9 +1461,12 @@ function render(restoring = false) {
         ? Object.keys(state.comments).map((id) => db.get(id))
         : state.like.map((id) => db.get(id)),
     );
-  } else if (page === "关注")
-    draw([...db.values()].filter((x) => has("follow", x)));
-  else
+  } else if (page === "关注") {
+    if (!restoring) {
+      appendFollows(state.follow.length, true);
+      if (state.follow.length && morePage <= 40) void moreFollows();
+    }
+  } else
     draw(state[page === "收藏" ? "save" : "history"].map((id) => db.get(id)));
   icons();
 }
@@ -1315,7 +1480,7 @@ function footer() {
     b.disabled = busy;
 
   const aiPage = page === "AI 探索" && exploration;
-  if (!aiPage && !["发现", "搜索", "热榜"].includes(page)) {
+  if (!aiPage && !(page === "关注" && state.follow.length) && !["发现", "搜索", "热榜"].includes(page)) {
     end.textContent =
       list.length || ["设置", "AI 探索"].includes(page)
         ? ""
@@ -1349,11 +1514,13 @@ async function more(refresh = false) {
     if (refresh) toast("暂无更多新项目");
     return;
   }
+  if (page === "关注") return moreFollows();
   const stamp = epoch,
     aiPage = page === "AI 探索";
   if (aiPage && !exploration) return;
   const first = morePage === 1 && !refresh;
-  const startPage = first ? firstPage(q) : morePage;
+  const author = page === "搜索" && authorQuery(q);
+  const startPage = first && !author ? firstPage(q) : morePage;
   busy = true;
   loadError = "";
   footer();
@@ -1388,6 +1555,7 @@ async function more(refresh = false) {
       if (general) nextGeneral = data.length < 24 ? 1 : batch % 40 + 1;
       cursor++;
       for (const x of reviewProjects(data)) {
+        if (author && owner(x).toLowerCase() !== author.toLowerCase()) continue;
         const id = x.id.toLowerCase();
         if (already.has(id) || has("hide", x)) continue;
         already.add(id);
@@ -1427,6 +1595,7 @@ async function more(refresh = false) {
     }
     const prepend = refresh || (first && page !== "热榜" && scrollY < 100 && !dialog.open);
     let next = prepend ? [...fresh, ...list] : [...list, ...fresh];
+    if (author) next.sort((a, b) => b.stars - a.stars);
     if (page === "热榜")
       next = board()
         ? boardRank(next, board())
@@ -1455,14 +1624,19 @@ async function more(refresh = false) {
   }
 }
 function goto(p) {
+  if (p === "发现" && page === p && !cat) {
+    $("#query").value = "";
+    return;
+  }
+  rememberFeed();
   page = p;
   cat = mode = offset = 0;
   $("#query").value = "";
   scrollTo(0, 0);
   render();
 }
-function media() {
-  let x = active;
+function media(x = active) {
+  $(".media").dataset.project = x.id;
   $(".media").innerHTML =
     (x.imgs.length
       ? `<img src="${esc(x.imgs[index])}" referrerpolicy="no-referrer">`
@@ -1489,19 +1663,23 @@ function detail(x, restored = false) {
   }
   persist();
   document.body.append($("#toast"));
-  dialog.innerHTML = `<div class="detail"><div class="media"></div><div class="info"><div class="row">${avatar(x)}<b>${owner(x)}</b>${btn("follow", "", has("follow", x) ? "已关注" : "+ 关注", "primary push")}${btn("关闭", "x")}</div>
- <div class="scroll"><small>${x.id}</small><h2>${esc(x.title)}</h2><p>${esc(x.desc)}</p><div id="detailTags">${detailTags(x)}</div>
+  renderDetail(x);
+  dialog.showModal();
+  $(".scroll").scrollTop = 0;
+  if (has("follow", x)) void previewAuthor(x);
+}
+function renderDetail(x) {
+  dialog.innerHTML = `<div class="detail"><div class="media"></div><div class="info"><div class="row">${authorButton(x)}${btn("follow", "", has("follow", x) ? "已关注" : "+ 关注", "primary push")}${btn("关闭", "x")}</div>
+ <div class="scroll"><div id="authorPreview" hidden></div><small>${x.id}</small><h2>${esc(x.title)}</h2><p>${esc(x.desc)}</p><div id="detailTags">${detailTags(x)}</div>
  <p class="muted">★ ${x.stars.toLocaleString()}　 ·　 ${esc(x.lang || "未标注语言")}</p>
  <div class="row"><a class="pill" target="_blank" rel="noopener" href="https://github.com/${x.id}">查看 GitHub ↗</a>${btn("explain", "sparkles", "AI 解读", "pill")}</div>
  <p id="explanation"></p><hr><h3>本机留言</h3><small>仅自己可见，尚未接入共享评论</small><div id="notes"></div></div>
  <div class="actions"><input id="note" maxlength="500" placeholder="写留言，回车保存">${btn("发送", "send")}${btn("点赞", "heart", "", has("like", x) ? "on" : "")}${btn("收藏", "bookmark", "", has("save", x) ? "on" : "")}${btn("分享", "share-2")}</div></div></div>`;
-  notes();
-  media();
-  dialog.showModal();
-  $(".scroll").scrollTop = 0;
+  notes(x);
+  media(x);
 }
-function notes() {
-  $("#notes").innerHTML = (state.comments[active.id] || [])
+function notes(x = active) {
+  $("#notes").innerHTML = (state.comments[x.id] || [])
     .map((t) => "<p>" + esc(t) + "</p>")
     .join("");
 }
@@ -1511,7 +1689,7 @@ function settings() {
  <small>关闭后，发现页按通用顺序展示，不再按兴趣检索或向模型附加个人偏好。</small>
  <label><input id="recording" type="checkbox" ${state.recording ? "checked" : ""}>记录浏览行为</label>
  <small>关闭后停止新增浏览历史、曝光、点击和停留记录，不再保存上次页面。已有历史、主动收藏、留言和 AI 用量保留。以上两项立即生效。</small>
- <div class="row wrap"><button id="showNotice" class="pill">使用与隐私声明</button><button id="clearData" class="pill">清除全部个人数据</button></div>
+ <div class="row wrap"><button id="showGuide" class="pill">新手引导</button><button id="showNotice" class="pill">使用与隐私声明</button><button id="clearData" class="pill">清除全部个人数据</button></div>
  </div><div class="prefs"><h3>启动与推荐</h3>
  <label>重新打开时 <select id="startup"><option value="last" ${state.restore ? "selected" : ""}>恢复上次页面和位置</option><option value="new" ${!state.restore ? "selected" : ""}>自动刷新发现页</option></select></label>
  <label><input type="checkbox" id="autoAI" ${state.autoAI ? "checked" : ""}>开启 AI 推荐</label>
@@ -1553,6 +1731,7 @@ function settings() {
  }</div>`;
   $("#key").value = key;
   $("#url").oninput = () => { $("#key").value = ""; };
+  $("#showGuide").onclick = showGuide;
   $("#showNotice").onclick = () => notice.showModal();
   $("#clearData").onclick = () => erase.showModal();
   function updateControls() {
@@ -1562,6 +1741,7 @@ function settings() {
     $("[data-act=analyze]").disabled = $("#autoAI").disabled;
   }
   $("#personal").onchange = $("#recording").onchange = () => {
+    if (state.personal !== $("#personal").checked) feeds.delete(0);
     syncPrivacy($("#personal").checked, $("#recording").checked);
     updateControls();
     toast("隐私设置已保存");
@@ -1748,7 +1928,7 @@ document.addEventListener(
     const art = el.closest("article");
     if (el.closest(".art"))
       el.parentElement.innerHTML = poster(db.get(art.dataset.id));
-    else if (active && el.closest(".media")) el.outerHTML = poster(active);
+    else if (el.closest(".media")) el.outerHTML = poster(db.get(el.closest(".media").dataset.project));
     else el.style.display = "none";
     icons();
   },
@@ -1796,7 +1976,9 @@ document.onclick = async (e) => {
         if (!state.dismissed.includes(t)) state.dismissed.push(t);
         persist();
       }
-      goto("发现");
+      if (validTag(t)) feeds.delete(0);
+      if (page === "发现" && a === "dismiss") render();
+      else goto("发现");
       return;
     }
     if (a === "topic" || a === "pin") {
@@ -1853,15 +2035,30 @@ document.onclick = async (e) => {
     }
     if (a.startsWith("board") && a !== "boardExport")
       return await boardAction(a, b);
+    if (a === "related") return detail(db.get(b.dataset.project));
+    if (a === "author") {
+      if (dialog.open) {
+        finishRead();
+        dialog.close();
+        active = null;
+      }
+      const query = "user:" + owner(x);
+      if (page === "搜索" && q === query) return;
+      return search(query);
+    }
     if (a === "home") goto("发现");
     if (a.startsWith("tab")) {
       if (page === "发现") {
+        if (cat === +a.slice(3)) return;
+        rememberFeed();
+        scrollTo(0, 0);
         cat = +a.slice(3);
         offset = 0;
       } else mode = +a.slice(3);
       render();
     }
     if (a === "resume") {
+      feeds.delete(0);
       state.general = false;
       state.dismissed = [];
       persist();
@@ -1891,15 +2088,18 @@ document.onclick = async (e) => {
     if (["点赞", "收藏", "follow"].includes(a)) {
       let k = { 点赞: "like", 收藏: "save", follow: "follow" }[a];
       toggle(k, x);
-      if (k === "follow") b.textContent = has(k, x) ? "已关注" : "+ 关注";
-      else b.classList.toggle("on", has(k, x));
+      if (!state.recording) persist();
+      if (k === "follow") {
+        b.textContent = has(k, x) ? "已关注" : "+ 关注";
+        $(".scroll").scrollTop = 0;
+        void previewAuthor(x);
+      } else b.classList.toggle("on", has(k, x));
       if (!dialog.open)
         draw(page === "我的" && !mode ? list.filter((y) => has(k, y)) : list);
       toast((has(k, x) ? "已" : "已取消") + (k === "follow" ? "关注" : a));
     }
     if (a === "分享") {
-      await navigator.clipboard.writeText("https://github.com/" + x.id);
-      toast("仓库链接已复制");
+      showShare(x);
     }
     if (a === "发送") {
       let t = $("#note").value.trim();
@@ -2002,15 +2202,14 @@ dialog.onclose = () => {
   if (!active) return;
   finishRead();
   active = null;
+  if (page === "关注") return appendFollows(0);
   draw(
     list.filter((y) =>
       page === "收藏"
         ? has("save", y)
-        : page === "关注"
-          ? has("follow", y)
-          : page === "我的" && !mode
-            ? has("like", y)
-            : true,
+        : page === "我的" && !mode
+          ? has("like", y)
+          : true,
     ),
   );
 };
@@ -2023,7 +2222,7 @@ $("#search").onsubmit = (e) => {
   search(tag ? "topic:" + tag : term);
 };
 document.onkeydown = (e) => {
-  if (notice.open || erase.open || stopped) return;
+  if (notice.open || erase.open || guide.open || share.open || stopped) return;
   if (e.target.matches("input,textarea")) {
     if (e.key === "Enter" && e.target.id === "note")
       $('[data-act="发送"]').click();
@@ -2093,6 +2292,7 @@ function snapshot() {
     morePage,
     exploration,
     latestBatch: [...latestBatch],
+    mixedFollows: page === "关注",
     y: scrollY,
     ask: $("#ask")?.value,
     result: $("#result")?.textContent,
@@ -2116,7 +2316,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     finishRead();
     snapshot();
-  } else if (dialog.open) since = Date.now();
+  } else if (dialog.open && active) since = Date.now();
 });
 function start() {
   const last = state.recording && state.restore && JSON.parse(storage.xgitPage || "null");
@@ -2134,7 +2334,13 @@ function start() {
       );
       for (const x of restored) db.set(x.id, x);
       for (const id of last.latestBatch || []) latestBatch.add(id);
-      draw(restored);
+      if (page === "关注" && !last.mixedFollows) appendFollows(restored.length);
+      else draw(page === "关注" ? restored.filter(x => has("follow", x)) : restored);
+    }
+    if (page === "关注" && state.follow.length) {
+      morePage = 1;
+      if (!last.mixedFollows || !list.length) void moreFollows();
+      else morePage = last.morePage;
     }
     footer();
     icons();
@@ -2170,4 +2376,130 @@ function start() {
     render();
   }
 }
+const guide = $("#guide"), share = $("#share");
+const steps = [
+  ['aside [data-nav="发现"]', "发现", "在这里按分类浏览项目。切回来可以接着看，想看新项目就点「换一批」。"],
+  ['.tabs [data-act="boardNew"]', "自定义标签", "点 ＋ 创建首页标签。可以自己设置关键词、语言和最低 Star 数，也可以让 AI 根据描述生成规则。"],
+  ['.tabs [data-act="refresh"]', "换一批", "点这里把新项目加到顶部。往下翻到「上次看到这里」，就能接着看之前的项目。"],
+  ["#search", "搜索", "输入项目名或关键词，也可以搜 #robotics 这样的标签。按 / 快速定位到搜索框。"],
+  ['aside [data-nav="热榜"]', "热榜", "看看哪些项目最受欢迎，或切到近期新建榜。点榜单末尾的 ＋，按语言、关键词和 Star 数定制榜单。"],
+  ['aside [data-nav="AI 探索"]', "AI 探索", "在设置里配置模型后，试着说“找一款能离线用的笔记工具”，让 AI 帮你筛选项目。"],
+  ['aside [data-nav="收藏"]', "收藏", "在项目详情里点书签，项目和标签就能在这里找到。"],
+  ['.info [data-act="follow"]', "关注作者", "关注后可以预览作者的其他项目。点作者头像或名字，就能继续浏览这位作者的项目。", true],
+  ['.actions [data-act="分享"]', "分享项目", "点这里复制当前项目的仓库地址，或复制包含地址的安装提示词，交给 Agent 帮你安装和验证。", true],
+  ['aside [data-nav="我的"]', "我的", "回看点过赞的项目，查看兴趣画像，移除不再感兴趣的标签。"],
+  ['header [data-nav="设置"]', "设置", "在这里配置 AI、调整推荐偏好，选择是否记录浏览历史。想再看一遍，点「隐私与数据」里的「新手引导」。"],
+];
+function showGuide() {
+  let step = 0;
+  const card = $("#guideCard"), spot = $("#spotlight"), sidebar = $("aside");
+  const initialScroll = sidebar.scrollTop, initialY = scrollY;
+  const sample = list[0] || seed.find(x => !has("hide", x)) || seed[0];
+  // Reuse discovery controls on replay without replacing unsaved settings.
+  let replayTabs;
+  if (page !== "发现") {
+    topbar.insertAdjacentHTML("afterbegin", tabs([...cats, ...state.channels.map(r => esc(r.name))], true));
+    replayTabs = topbar.firstElementChild;
+    icons();
+  }
+  function closeExample() {
+    if (!dialog.classList.contains("example-detail")) return;
+    dialog.close();
+    dialog.classList.remove("example-detail");
+  }
+  function position() {
+    if (!guide.open) return;
+    const target = $(steps[step][0]);
+    if (target.closest(".tabs")) {
+      const bounds = target.getBoundingClientRect();
+      if (bounds.top < 84 || bounds.bottom > innerHeight - 8)
+        target.scrollIntoView({block: "center"});
+    }
+    if (sidebar.contains(target)) target.scrollIntoView({block: "nearest"});
+    const rect = target.getBoundingClientRect();
+    const w = guide.clientWidth, h = guide.clientHeight;
+    const gap = 20, margin = 12;
+    const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
+    Object.assign(spot.style, {
+      left: rect.left - 4 + "px", top: rect.top - 4 + "px",
+      width: rect.width + 8 + "px", height: rect.height + 8 + "px",
+      borderRadius: sidebar.contains(target) ? "18px" : "32px",
+    });
+    const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    const right = sidebar.contains(target) && w - rect.right - gap - margin >= 245;
+    const below = h - rect.bottom >= rect.top;
+    const space = below ? h - rect.bottom : rect.top;
+    card.style.maxWidth = (right ? w - rect.right - gap - margin : w - 2 * margin) + "px";
+    card.style.maxHeight = (right ? h - 2 * margin : space - gap - margin) + "px";
+    const width = card.offsetWidth, height = card.offsetHeight;
+    const x = right ? rect.right + gap : clamp(cx - width / 2, margin, w - width - margin);
+    const y = right ? clamp(cy - height / 2, margin, h - height - margin)
+      : below ? rect.bottom + gap : rect.top - height - gap;
+    card.style.left = x + "px";
+    card.style.top = y + "px";
+    card.dataset.side = right ? "right" : below ? "below" : "above";
+    card.style.setProperty("--arrow", (right
+      ? clamp(cy - y, 22, height - 22)
+      : clamp(cx - x, 22, width - 22)) + "px");
+  }
+  function update() {
+    const [selector, title, description, example] = steps[step];
+    if (example && !dialog.open) {
+      index = 0;
+      renderDetail(sample);
+      dialog.classList.add("example-detail");
+      dialog.show();
+    } else if (!example) closeExample();
+    $("#guideStep").textContent = `小Git书 · ${step + 1} / ${steps.length}`;
+    $("#guideTitle").textContent = title;
+    $("#guideText").textContent = description;
+    $("#previous").disabled = step === 0;
+    $("#advance").textContent = step === steps.length - 1 ? "完成" : "下一步";
+    card.querySelector(".notice-body").scrollTop = 0;
+    position();
+  }
+  $("#previous").onclick = () => { step--; update(); };
+  $("#advance").onclick = () => {
+    if (step === steps.length - 1) guide.close();
+    else { step++; update(); }
+  };
+  guide.showModal();
+  update();
+  const resizeGuide = new ResizeObserver(position);
+  resizeGuide.observe(guide);
+  guide.onclose = () => {
+    resizeGuide.disconnect();
+    closeExample();
+    replayTabs?.remove();
+    sidebar.scrollTop = initialScroll;
+    scrollTo(0, initialY);
+  };
+}
+function showShare(x) {
+  const url = "https://github.com/" + x.id;
+  $("#repoUrl").value = url;
+  $("#installPrompt").value = `请帮我在本机安装并验证 ${url} 。先阅读 README 和官方安装说明，检查我的系统和依赖，选择适合的安装方式。优先使用独立目录或隔离环境，保留已有文件。涉及管理员权限、密钥或覆盖数据时先向我确认。安装后请做一次最小运行测试，告诉我如何使用和卸载。如果项目不支持本机安装，请说明原因和可用方案。`;
+  $("#copyStatus").textContent = "";
+  share.showModal();
+}
+for (const button of share.querySelectorAll("[data-copy]")) {
+  button.onclick = async () => {
+    const field = $("#" + button.dataset.copy);
+    try {
+      await navigator.clipboard.writeText(field.value);
+      $("#copyStatus").textContent = field.getAttribute("aria-label") + "已复制";
+    } catch {
+      field.focus();
+      field.select();
+      $("#copyStatus").textContent = "内容已选中，请手动复制";
+    }
+  };
+}
+for (const modal of [guide, share]) {
+  modal.onclick = e => {
+    e.stopPropagation();
+    if (e.target === modal || e.target.closest("[data-close]")) modal.close();
+  };
+}
 start();
+if (firstVisit) showGuide();

@@ -99,6 +99,30 @@
       </div>
       <footer><button id="cancelErase" class="pill">取消</button><button id="confirmErase" class="primary">确认清除</button></footer>
     </dialog>
+    <dialog id="guide" aria-labelledby="guideTitle" aria-describedby="guideText">
+      <div id="spotlight" aria-hidden="true"></div>
+      <section id="guideCard">
+        <div class="notice-body" aria-live="polite">
+          <div class="row"><strong id="guideStep"></strong><button data-close>跳过</button></div>
+          <h2 id="guideTitle"></h2>
+          <p id="guideText"></p>
+        </div>
+        <footer>
+          <button id="previous" class="pill">上一步</button>
+          <button id="advance" class="primary" autofocus>下一步</button>
+        </footer>
+      </section>
+    </dialog>
+    <dialog id="share" aria-labelledby="shareTitle">
+      <div class="notice-body">
+        <h2 id="shareTitle">分享项目</h2>
+        <div class="row"><label for="repoUrl">仓库地址</label><button class="pill" data-copy="repoUrl">复制地址</button></div>
+        <textarea id="repoUrl" aria-label="仓库地址" rows="2" readonly></textarea>
+        <div class="row"><label for="installPrompt">Agent 安装提示词</label><button class="pill" data-copy="installPrompt">复制提示词</button></div>
+        <textarea id="installPrompt" aria-label="安装提示词" rows="7" readonly></textarea>
+      </div>
+      <footer><span id="copyStatus" role="status"></span><button data-close class="primary">关闭</button></footer>
+    </dialog>
     <div id="toast"></div>
     <script type="module" src="/app.js"></script>
   </body>
