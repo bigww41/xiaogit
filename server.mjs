@@ -5,12 +5,37 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 process.chdir(fileURLToPath(new URL(".", import.meta.url)));
 let secret = process.env.DEEPSEEK_API_KEY || "";
+if (!secret && process.env.DEEPSEEK_API_KEY_FILE) {
+  secret = fs.readFileSync(process.env.DEEPSEEK_API_KEY_FILE, "utf8").trim();
+}
 if (process.argv.includes("--stdin-key")) {
   const input = createInterface({ input: process.stdin, terminal: false });
   secret = await new Promise((resolve) => input.once("line", resolve));
   input.close();
 }
-const host = "127.0.0.1:5178";
+const port = Number(process.env.PORT) || 5178;
+const listenHost = process.env.HOST || "127.0.0.1";
+const host = `${listenHost}:${port}`;
+const trustProxy = /^(1|true|yes)$/i.test(process.env.XIAOGIT_TRUST_PROXY || "");
+const allowedHosts = new Set(
+  (process.env.XIAOGIT_ALLOWED_HOSTS ||
+    (listenHost === "0.0.0.0" || listenHost === "::"
+      ? `127.0.0.1:${port}`
+      : host))
+    .split(",")
+    .map((x) => x.trim().toLowerCase())
+    .filter(Boolean),
+);
+const requestHost = (req) => {
+  if (trustProxy && req.headers["x-forwarded-host"]) {
+    return String(req.headers["x-forwarded-host"])
+      .split(",")[0]
+      .trim()
+      .toLowerCase();
+  }
+  return String(req.headers.host || "").toLowerCase();
+};
+const hostAllowed = (h) => allowedHosts.has("*") || allowedHosts.has(h);
 const files = {
   "/": "public/index.html",
   "/app.js": "public/app.js",
@@ -28,8 +53,9 @@ http
       res.end(JSON.stringify(data));
     };
     try {
+      const currentHost = requestHost(req);
       if (
-        req.headers.host !== host ||
+        !hostAllowed(currentHost) ||
         req.headers["sec-fetch-site"] === "cross-site"
       )
         return send({}, 403);
@@ -52,9 +78,14 @@ http
       }
       if (p === "/status") return send({ ready: !!secret });
       if (p === "/ai") {
+        let originHost = "";
+        try {
+          originHost = new URL(req.headers.origin || "").host.toLowerCase();
+        } catch {}
         if (
           req.method !== "POST" ||
-          req.headers.origin !== "http://" + host ||
+          !originHost ||
+          originHost !== currentHost ||
           req.headers["content-type"] !== "application/json"
         )
           return send({}, 403);
@@ -109,4 +140,11 @@ http
       );
     }
   })
-  .listen(5178, "127.0.0.1", () => console.log("http://" + host));
+  .listen(port, listenHost, () =>
+    console.log(
+      "http://" +
+        (listenHost === "0.0.0.0" ? "127.0.0.1" : listenHost) +
+        ":" +
+        port,
+    ),
+  );
