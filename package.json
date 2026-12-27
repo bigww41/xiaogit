@@ -11,6 +11,8 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
-    "lucide": "^1.91.0"
+    "dompurify": "3.5.2",
+    "lucide": "^1.91.0",
+    "markdown-it": "15.2.1"
   }
 }

@@ -1,4 +1,9 @@
 node_modules/
+.translation/
+.android-build/
+*.apk
+*.p12
+*.jks
 .env*
 .DS_Store
 宣传片/
