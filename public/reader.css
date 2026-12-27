@@ -1,0 +1,167 @@
+#xgit-reader {
+  --xr-line: #e4e7ee;
+  --xr-dim: #626a7b;
+  --xr-red: #d9163c;
+  --xr-surface: #f5f6fa;
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--xr-surface);
+  color: #212532;
+  font: 15px/1.55 system-ui, sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  color-scheme: light;
+}
+#xgit-reader::backdrop { background: #f5f6fa; }
+#xgit-reader *, #xgit-reader *::before, #xgit-reader *::after { box-sizing: border-box; }
+#xgit-reader .xr-page { height: 100%; display: flex; flex-direction: column; }
+#xgit-reader .xr-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) max(8px, calc((100% - 760px) / 2)) 6px;
+  background: white;
+  border-bottom: 1px solid var(--xr-line);
+}
+#xgit-reader .xr-title {
+  flex: 1;
+  font-size: 16px;
+  min-width: 0;
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#xgit-reader .xr-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 12px;
+}
+#xgit-reader .xr-content {
+  width: min(100%, 760px);
+  margin: auto;
+  padding: 16px max(13px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) max(13px, env(safe-area-inset-left, 0px));
+}
+#xgit-reader :is(.xr-content,.xr-group,.xr-card,.xr-pager) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 12px;
+}
+#xgit-reader :is(.xr-content,.xr-group,.xr-card) > * { min-width: 0; max-width: 100%; }
+#xgit-reader .xr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+#xgit-reader .xr-grow { flex: 1 1 96px; min-width: 0; }
+#xgit-reader .xr-heading { margin: 0; font-size: 17px; font-weight: 650; line-height: 1.45; overflow-wrap: anywhere; }
+#xgit-reader .xr-note { font-size: 13px; line-height: 1.6; color: var(--xr-dim); }
+#xgit-reader .xr-summary { line-height: 1.6; font-size: 14px; color: #394358; white-space: pre-line; }
+#xgit-reader .xr-avatar { width: 44px; height: 44px; background: var(--xr-surface); border-radius: 50%; object-fit: cover; }
+#xgit-reader .xr-link { display: inline-block; color: #334f9f; font-size: 14px; padding: 7px 0; }
+#xgit-reader .xr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 14px/1.45 system-ui, sans-serif;
+  color: inherit;
+  background: transparent;
+  min-height: 42px;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 24px;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+#xgit-reader .xr-bar .xr-btn { padding: 6px 9px; color: #4c5772; }
+#xgit-reader .xr-bar .xr-close { font: 400 25px/1 system-ui, sans-serif; min-width: 42px; }
+#xgit-reader .xr-btn:disabled { opacity: .55; cursor: wait; }
+#xgit-reader :is(.xr-wide,.xr-soft) { color: #334267; background: #e9edf6; }
+#xgit-reader .xr-wide { width: 100%; min-height: 46px; }
+#xgit-reader .xr-primary { color: white; background: var(--xr-red); }
+#xgit-reader .xr-starred { color: #865300; background: #fff1c8; }
+#xgit-reader .xr-star { max-width: 46%; }
+#xgit-reader .xr-tabs {
+  display: flex;
+  gap: 2px;
+  align-items: stretch;
+  padding: 4px;
+  border-radius: 15px;
+  background: #e7eaf2;
+}
+#xgit-reader .xr-tabs .xr-btn { flex: auto; min-width: 0; padding: 8px 5px; color: #485069; border-radius: 12px; }
+#xgit-reader .xr-tabs .xr-btn[aria-pressed=true] { background: white; color: var(--xr-red); box-shadow: 0 1px 5px #28365812; }
+#xgit-reader .xr-card {
+  width: 100%;
+  align-items: stretch;
+  background: white;
+  border: 1px solid var(--xr-line);
+  border-radius: 16px;
+  padding: 15px;
+  gap: 10px;
+  font: inherit;
+  text-align: left;
+}
+#xgit-reader .xr-entry { gap: 7px; }
+#xgit-reader .xr-btn:active { filter: brightness(.95); }
+#xgit-reader :focus-visible { outline: 2px solid #536bc2; outline-offset: 1px; }
+#xgit-reader .xr-state { font-size: 12px; font-weight: 600; border-radius: 16px; padding: 4px 10px; background: #dbf7e9; color: #14633f; }
+#xgit-reader .xr-closed { background: #efe8ff; color: #6d40aa; }
+#xgit-reader .xr-pager { text-align: center; }
+#xgit-reader .xr-status { font-size: 14px; color: var(--xr-dim); text-align: center; padding: 18px 5px; }
+#xgit-reader .xr-status:empty, #xgit-reader .xr-error:empty { display: none; }
+#xgit-reader .xr-error { color: #a52934; }
+#xgit-reader .xr-error .xr-link { display: block; }
+#xgit-reader .xr-success { color: #11623d; background: #ddf6e8; border-radius: 12px; padding: 12px; }
+#xgit-reader .xr-loading::before {
+  content: '';
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  vertical-align: -2px;
+  border-radius: 50%;
+  margin-right: 8px;
+  border: 2px solid #dadee7;
+  border-top-color: var(--xr-red);
+  animation: xr-loading .9s linear infinite;
+}
+@keyframes xr-loading { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #xgit-reader .xr-loading::before { animation: none; } }
+#xgit-reader .xr-release { min-width: 0; }
+#xgit-reader .xr-release > summary { cursor: pointer; color: #334f9f; padding: 9px 0; }
+#xgit-reader .xr-nested { padding: 8px 0 4px 13px; border-left: 3px solid #dfe5f3; }
+#xgit-reader .xr-copy { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+#xgit-reader .xr-copy .xg-md > :first-child { margin-top: 0; }
+#xgit-reader .xr-copy .xg-md > :last-child { margin-bottom: 0; }
+#xgit-reader .xr-copy :is(pre,code,kbd) { white-space: pre-wrap; overflow-wrap: anywhere; }
+#xgit-reader .xr-copy kbd { display: inline; color: inherit; }
+#xgit-reader .xr-plain { white-space: pre-wrap; overflow-wrap: anywhere; }
+#xgit-reader .xr-label { display: block; font-weight: 600; font-size: 14px; }
+#xgit-reader .xr-field {
+  display: block;
+  width: 100%;
+  font: 400 16px/1.55 system-ui, sans-serif;
+  padding: 11px 12px;
+  margin: 7px 0 4px;
+  border-radius: 12px;
+  border: 1px solid #ccd2df;
+  background: #fafbfe;
+}
+@media (max-width: 360px) {
+  #xgit-reader .xr-tabs .xr-btn { font-size: 13px; }
+  #xgit-reader .xr-card { padding: 12px; }
+  #xgit-reader .xr-content { padding-inline: 9px; }
+  #xgit-reader .xr-bar .xr-btn { padding-inline: 6px; }
+}

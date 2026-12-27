@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>小Git书 · 发现开源好物</title>
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/reader.css" />
+    <link rel="stylesheet" href="/extras.css" />
     <script src="/icons.js"></script>
   </head>
   <body>
@@ -59,6 +61,7 @@
         /><kbd>/</kbd><button title="搜索"><i data-lucide="search"></i></button>
       </form>
       <div class="account">
+        <button id="ghHome" data-act="ghHome" aria-label="GitHub 账号与动态">GitHub</button>
         <button data-nav="AI 探索" class="status">
           <span></span>DeepSeek 4.1 Flash</button
         ><button data-nav="设置" title="设置">
@@ -69,10 +72,29 @@
     <aside></aside>
     <main>
       <div id="top"></div>
+      <div id="reading" hidden></div>
       <div id="feed"></div>
       <div id="end"></div>
     </main>
     <dialog></dialog>
+    <dialog id="research" aria-labelledby="researchTitle">
+      <div class="lab-head row"><strong id="researchTitle">项目问答</strong><button id="labReset" class="push">清空对话</button><button id="labClose" aria-label="关闭问答">✕</button></div>
+      <div class="lab-scroll">
+        <div id="labItems" class="row wrap"></div>
+        <details id="labAdd"><summary>添加 GitHub 仓库 · 最多 4 个</summary>
+          <textarea id="labRepos" rows="2" maxlength="1200" placeholder="粘贴网址或 owner/repo，每行一个，例如：&#10;ollama/ollama&#10;ggml-org/llama.cpp"></textarea>
+          <button id="labImport" class="pill">加入本次问答</button>
+        </details>
+        <small>向所选模型发送公开项目摘录、问题和最近 4 轮对话。深度模式会尝试补充文档、依赖和源码，消耗更多 Token。切换项目会清空上下文。</small>
+        <div class="lab-evidence"><div class="row"><select id="labDepth" aria-label="取材深度"><option value="normal">普通 · README</option><option value="deep">深度 · 多文件</option></select><button id="labCheck" class="push">检查资料</button><button id="labRefresh">刷新</button></div>
+          <div id="labEvidence" aria-live="polite"></div><button hidden id="labContinue">资料不完整，仍按现有内容发送</button>
+        </div>
+        <div id="labChat" aria-live="polite"></div>
+        <div id="labQuick" class="row wrap"></div>
+        <div id="labStatus" role="status"></div>
+      </div>
+      <div class="lab-foot"><textarea id="labInput" rows="2" maxlength="1500" placeholder="问用途、实现方案，或说说你的使用场景…"></textarea><div class="row"><button id="labSetup" class="pill">配置 API</button><button id="labSend" class="primary push">发送问题</button></div></div>
+    </dialog>
     <dialog id="notice" aria-labelledby="noticeTitle">
       <div class="notice-body">
         <strong>小Git书 · RED.git</strong>
@@ -80,7 +102,9 @@
         <p>小Git书由 bigww41 维护，用于发现公开的 GitHub 项目。项目、图片和商标归各自权利人所有。内容筛选可能遗漏或误判，外部链接和代码请自行核实。未成年人请在监护人指导下使用。</p>
         <p><b>联网范围</b>　网页版由 GitHub Pages 托管。浏览时 GitHub 和精选图片来源站点可收到 IP 地址等网络信息。搜索词、筛选条件和启用个性化后的推荐主题会发往 GitHub，部分服务位于境外。</p>
         <p><b>本机数据</b>　收藏、点赞、留言、关注、设置及 AI 用量保存在当前浏览器，直到自行清除或浏览器移除。可随时在设置中更改选择、清空本机数据。</p>
-        <p><b>可选 AI</b>　使用 AI 时，需求、提示词、相关项目摘要及启用个性化后的偏好可能发送至 DeepSeek 或自选接口。自动 AI 推荐另需开启，会发送互动摘要。密钥仅本次页面使用。请勿输入敏感信息，生成结果请核实。</p>
+        <p><b>双语简介</b>　本地版使用手机上的 OPUS-MT 英中模型翻译项目简介，不向翻译网站发送内容。浏览器最多缓存 300 条原文和译文，清除全部个人数据时一并删除。机器翻译仅供参考。</p>
+        <p><b>可选 AI</b>　使用 AI 时，需求、提示词、相关项目摘要及启用个性化后的偏好可能发送至 DeepSeek 或自选接口。项目问答还会发送公开 README、深度模式下的补充文档与源码摘录和近期对话。资料缓存有效期 30 分钟。自动 AI 推荐另需开启。请勿在问答中输入敏感信息，生成结果请核实。默认不保存密钥。</p>
+        <p><b>GitHub 账号</b>　可选登录，令牌只交给 GitHub，不提供给模型。本地收藏和 GitHub Star 相互独立，确认的加星、发帖和评论等操作会更改 GitHub 上的公开内容，退出账号不会撤销这些操作。</p>
         <p>本站原创代码采用 MIT 许可。<a href="https://github.com/bigww41/xiaogit/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">许可全文</a> · <a href="https://github.com/bigww41/xiaogit/issues/new" target="_blank" rel="noopener noreferrer">内容举报与反馈</a>（公开，请勿提交个人信息）</p>
         <div class="prefs" id="firstChoices">
           <label><input type="checkbox" id="firstPersonal">个性化推荐</label>
@@ -124,6 +148,12 @@
       <footer><span id="copyStatus" role="status"></span><button data-close class="primary">关闭</button></footer>
     </dialog>
     <div id="toast"></div>
+    <script src="/md.js"></script>
+    <script src="/purify.js"></script>
+    <script src="/format.js"></script>
+    <script src="/research.js"></script>
+    <script src="/account.js"></script>
+    <script src="/reader.js"></script>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

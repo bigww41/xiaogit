@@ -4,6 +4,7 @@
     "cat": "硬件",
     "title": "在家搭一台会模仿你动作的机械臂",
     "desc": "🤗 LeRobot: Making AI for Robotics more accessible with end-to-end learning",
+    "zh": "LeRobot 通过端到端学习，降低将 AI 用于机器人的门槛。",
     "stars": 29448,
     "lang": "Python",
     "topics": [],
@@ -19,6 +20,7 @@
     "cat": "AI",
     "title": "用一段话，把脑海里的画面变成插画",
     "desc": "Focus on prompting and generating",
+    "zh": "专注于编写提示词和生成图像。",
     "stars": 54106,
     "lang": "Python",
     "topics": [],
@@ -36,6 +38,7 @@
     "cat": "效率",
     "title": "手机和电脑互传文件，跨系统也能秒传",
     "desc": "An open-source cross-platform alternative to AirDrop",
+    "zh": "一款开源、跨平台的隔空投送（AirDrop）替代工具。",
     "stars": 103873,
     "lang": "Dart",
     "topics": [
@@ -55,6 +58,7 @@
     "cat": "设计",
     "title": "从零开始，做一部自己的三维动画",
     "desc": "Official mirror of Blender",
+    "zh": "Blender 官方镜像仓库。",
     "stars": 23587,
     "lang": "C++",
     "topics": [
@@ -75,6 +79,7 @@
     "cat": "硬件",
     "title": "看看开源驾驶辅助系统眼中的道路",
     "desc": "openpilot is an operating system for robotics. Currently, it upgrades the driver assistance system on 300+ supported cars.",
+    "zh": "openpilot 是一款机器人操作系统，目前可升级 300 多款受支持车型的驾驶辅助系统。",
     "stars": 64395,
     "lang": "Python",
     "topics": [
@@ -94,6 +99,7 @@
     "cat": "AI",
     "title": "把常用的大模型装进同一个聊天窗口",
     "desc": "🤯 LobeHub - Super-Agents on Your Team. Add super-agents to the chats your team already uses.They take on work by themselves and get better every week.",
+    "zh": "把 LobeHub 超级智能体加入团队现有的群聊，让它们自主承担任务，每周持续改进。",
     "stars": 86668,
     "lang": "TypeScript",
     "topics": [
@@ -120,6 +126,7 @@
     "cat": "游戏",
     "title": "一个人也能做出自己的独立游戏",
     "desc": "Godot Engine – Multi-platform 2D and 3D game engine",
+    "zh": "Godot 是一款跨平台的 2D 和 3D 游戏引擎。",
     "stars": 122122,
     "lang": "C++",
     "topics": [
@@ -141,6 +148,7 @@
     "cat": "效率",
     "title": "把办公文档批量变成 Markdown",
     "desc": "Python tool for converting files and office documents to Markdown.",
+    "zh": "将各类文件和办公文档转换为 Markdown 的 Python 工具。",
     "stars": 201795,
     "lang": "Python",
     "topics": [
@@ -160,6 +168,7 @@
     "cat": "硬件",
     "title": "把 AI 助手戴在身上，随时记录灵感",
     "desc": "AI that sees your screen, listens to your conversations and tells you what to do",
+    "zh": "能查看屏幕、聆听对话并给出行动建议的 AI。",
     "stars": 14178,
     "lang": "Python",
     "topics": [
@@ -191,6 +200,7 @@
     "cat": "效率",
     "title": "用家里的硬盘搭建私人相册",
     "desc": "High performance self-hosted photo and video management solution.",
+    "zh": "可自行部署的高性能照片和视频管理工具。",
     "stars": 121409,
     "lang": "TypeScript",
     "topics": [
@@ -221,6 +231,7 @@
     "cat": "设计",
     "title": "和团队一起在浏览器里做交互原型",
     "desc": "Penpot: The open-source design platform for Product teams that need scalable collaboration.",
+    "zh": "Penpot 是面向产品团队的开源设计平台，支持不断扩大的协作需求。",
     "stars": 63469,
     "lang": "Clojure",
     "topics": [
@@ -243,6 +254,7 @@
     "cat": "效率",
     "title": "Windows 桌面原来还能这么玩",
     "desc": "Microsoft PowerToys is a collection of utilities that supercharge productivity and customization on Windows",
+    "zh": "微软 PowerToys 是一套提升 Windows 使用效率和个性化能力的实用工具。",
     "stars": 142248,
     "lang": "C",
     "topics": [
@@ -270,6 +282,7 @@
     "cat": "硬件",
     "title": "树莓派变身口袋电脑，还带实体键盘",
     "desc": "A handheld Linux terminal using Raspberry pi Zero 2W as Core with 4\" 720X720 TFT display",
+    "zh": "以树莓派 Zero 2W 为核心的掌上 Linux 终端，配有 4 英寸 720×720 TFT 屏幕。",
     "stars": 2754,
     "lang": null,
     "topics": [],
@@ -281,6 +294,7 @@
     "cat": "AI",
     "title": "像搭积木一样搭建图像生成工作流",
     "desc": "The most powerful and modular diffusion model GUI, api and backend with a graph/nodes interface. The fastest local inference engine in the world.",
+    "zh": "采用节点式界面的模块化扩散模型工具，提供图形界面、API 和后端。项目自称拥有全球最快的本地推理引擎。",
     "stars": 151290,
     "lang": "Python",
     "topics": [
@@ -301,6 +315,7 @@
     "cat": "设计",
     "title": "给自己设计一件能打印的家具",
     "desc": "Official source code of FreeCAD, a free and opensource multiplatform 3D parametric modeler.",
+    "zh": "免费开源、跨平台的 3D 参数化建模软件 FreeCAD 的官方源码。",
     "stars": 36553,
     "lang": "C++",
     "topics": [
@@ -331,6 +346,7 @@
     "cat": "编程",
     "title": "为 Mac 打造的原生代码编辑器",
     "desc": "📝 CodeEdit App for macOS – Elevate your code editing experience. Open source, free forever.",
+    "zh": "改善 macOS 代码编辑体验的 CodeEdit 应用，开源且永久免费。",
     "stars": 23146,
     "lang": "Swift",
     "topics": [
@@ -360,6 +376,7 @@
     "cat": "AI",
     "title": "把一整个文件夹变成能对话的知识库",
     "desc": "Stop renting your intelligence. Own it with AnythingLLM. Everything you need for a powerful local-first agent experience ",
+    "zh": "用 AnythingLLM 自主管理 AI，获得构建本地优先智能体所需的全套工具。",
     "stars": 69218,
     "lang": "JavaScript",
     "topics": [
@@ -389,6 +406,7 @@
     "cat": "游戏",
     "title": "从一条铁路开始，建造自己的运输王国",
     "desc": "OpenTTD is an open source simulation game based upon Transport Tycoon Deluxe",
+    "zh": "OpenTTD 是一款基于《运输大亨豪华版》的开源模拟经营游戏。",
     "stars": 8588,
     "lang": "C++",
     "topics": [
@@ -406,6 +424,7 @@
     "cat": "编程",
     "title": "用纯 C 语言拆开看大模型是怎么训练的",
     "desc": "LLM training in simple, raw C/CUDA",
+    "zh": "用简洁、原生的 C 和 CUDA 代码训练大语言模型。",
     "stars": 31706,
     "lang": "Cuda",
     "topics": [],
@@ -417,6 +436,7 @@
     "cat": "硬件",
     "title": "用动画看懂机器人如何规划路线",
     "desc": "Python sample codes and textbook for robotics algorithms.",
+    "zh": "机器人算法的 Python 示例代码和配套教材。",
     "stars": 31114,
     "lang": "Python",
     "topics": [
@@ -448,6 +468,7 @@
     "cat": "设计",
     "title": "画架构图和流程图，一个网页就够了",
     "desc": "draw.io is a JavaScript, client-side editor for general diagramming.",
+    "zh": "draw.io 是用 JavaScript 编写、在客户端运行的通用图表编辑器。",
     "stars": 9883,
     "lang": "JavaScript",
     "topics": [
@@ -463,6 +484,7 @@
     "cat": "游戏",
     "title": "让客厅的电视也能玩电脑上的游戏",
     "desc": "Self-hosted game stream host for Moonlight.",
+    "zh": "可自行部署、配合 Moonlight 使用的游戏串流服务端。",
     "stars": 44866,
     "lang": "C++",
     "topics": [
@@ -481,6 +503,7 @@
     "cat": "趣味",
     "title": "给你的音乐加一点复古的模拟质感",
     "desc": "This contains all the Airwindows audio open source code",
+    "zh": "收录 Airwindows 的全部开源音频处理代码。",
     "stars": 1315,
     "lang": "C++",
     "topics": [],
@@ -492,6 +515,7 @@
     "cat": "游戏",
     "title": "用 JavaScript 养一个会挖矿的机器人",
     "desc": "Create Minecraft bots with a powerful, stable, and high level JavaScript API.",
+    "zh": "通过功能强大、稳定的高级 JavaScript API 创建 Minecraft 机器人。",
     "stars": 7861,
     "lang": "JavaScript",
     "topics": [

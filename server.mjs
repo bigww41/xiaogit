@@ -1,6 +1,7 @@
 import { github } from "./github.mjs";
 import http from "node:http";
 import fs from "node:fs";
+import { execFile } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 process.chdir(fileURLToPath(new URL(".", import.meta.url)));
@@ -11,10 +12,51 @@ if (process.argv.includes("--stdin-key")) {
   input.close();
 }
 const host = "127.0.0.1:5178";
+let translating = 0;
+async function translate(req, send) {
+  if (req.method !== "POST" || req.headers.origin !== "http://" + host ||
+      req.headers["content-type"] !== "application/json") return send({}, 403);
+  let body = "";
+  req.setEncoding("utf8");
+  for await (const part of req) {
+    body += part;
+    if (body.length > 10000) return send({}, 413);
+  }
+  let texts;
+  try { texts = JSON.parse(body).texts; } catch { return send({}, 400); }
+  if (!Array.isArray(texts) || !texts.length || texts.length > 6 ||
+      texts.some(t => typeof t !== "string" || !t.trim() || t.length > 1000))
+    return send({}, 400);
+  if (translating >= 2) return send({}, 429);
+  translating++;
+  try {
+    const output = await new Promise((resolve, reject) => {
+      const child = execFile("python3", ["-I", "translate.py"], {
+        timeout: 18000, maxBuffer: 65536,
+        env: { PATH: process.env.PATH, OPENBLAS_NUM_THREADS: "1", OMP_NUM_THREADS: "2" },
+      }, (err, stdout) => err ? reject(err) : resolve(stdout));
+      child.stdin.on("error", reject);
+      child.stdin.end(JSON.stringify(texts));
+    });
+    return send({ translations: JSON.parse(output) });
+  } catch {
+    return send({ error: "本机翻译暂不可用" }, 503);
+  } finally {
+    translating--;
+  }
+}
 const files = {
   "/": "public/index.html",
   "/app.js": "public/app.js",
   "/style.css": "public/style.css",
+  "/reader.css": "public/reader.css",
+  "/extras.css": "public/extras.css",
+  "/research.js": "public/research.js",
+  "/account.js": "public/account.js",
+  "/reader.js": "public/reader.js",
+  "/md.js": "node_modules/markdown-it/dist/browser/markdown-it.umd.min.js",
+  "/purify.js": "node_modules/dompurify/dist/purify.min.js",
+  "/format.js": "public/format.js",
   "/data.json": "public/data.json",
   "/icons.js": "node_modules/lucide/dist/umd/lucide.min.js",
 };
@@ -51,6 +93,7 @@ http
         return res.end(fs.readFileSync(f));
       }
       if (p === "/status") return send({ ready: !!secret });
+      if (p === "/translate") return await translate(req, send);
       if (p === "/ai") {
         if (
           req.method !== "POST" ||
@@ -59,11 +102,12 @@ http
         )
           return send({}, 403);
         let body = "";
+        req.setEncoding("utf8");
         for await (const part of req) {
           body += part;
-          if (body.length > 35000) return send({}, 413);
+          if (body.length > 120000) return send({}, 413);
         }
-        const { messages, key } = JSON.parse(body);
+        const { messages, key, discussion } = JSON.parse(body);
         if (!(key || secret))
           return send({ error: "请先在设置中填写 API Key" }, 401);
         const r = await fetch("https://api.deepseek.com/chat/completions", {
@@ -76,9 +120,9 @@ http
             model: "deepseek-flash",
             thinking: { type: "disabled" },
             messages,
-            max_tokens: 600,
+            max_tokens: discussion ? 3000 : 600,
           }),
-          signal: AbortSignal.timeout(35000),
+          signal: AbortSignal.timeout(65000),
         });
         if (!r.ok)
           return send(
