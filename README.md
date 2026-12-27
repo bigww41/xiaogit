@@ -10,6 +10,7 @@
 | DeepSeek Harness | 解压 dsh-xiaogit.zip，添加含 package.json 的插件目录，重启后点侧栏「小Git书」 |
 | WorkBuddy | 导入 workbuddy-xiaogit.zip 解压后的插件目录，或导入 xiaogit-skill.zip 内的技能，说「打开小Git书」 |
 | 本地服务 | 按 [安装步骤](INSTALL.md) 启动，可交给电脑上的 AI 执行 |
+| 容器 | 运行 `docker compose up -d --build`，打开 http://127.0.0.1:5178，见[容器化部署](#容器化部署) |
 
 DSH 面板嵌入线上站点，需要能访问 GitHub Pages。WorkBuddy 优先使用内置浏览器，也可以预览随包附带的 HTML。宿主未提供自动预览工具时，点击返回的文件链接打开。
 
@@ -61,3 +62,43 @@ AI 探索会发送提示词、需求及候选仓库摘要，开启个性化后�
 ## 构建
 
 安装依赖后运行 `npm run build`，同步生成 docs/index.html 和 WorkBuddy 的单文件副本。GitHub Pages 从 main 分支的 /docs 发布。
+
+## 容器化部署
+
+需要 Docker 与 Compose v2。镜像基于 `node:22-alpine`，以非 root 用户运行，默认只映射宿主机回环地址 `127.0.0.1:5178`，不直接暴露公网。
+
+```sh
+docker compose up -d --build
+docker compose ps          # 查看 healthy 状态
+# 打开 http://127.0.0.1:5178
+```
+
+停止并移除容器：`docker compose down`。仅构建镜像：`docker build -t xiaogit .`。
+
+服务端 AI 密钥可通过宿主机环境变量或同目录 `.env` 中的 `DEEPSEEK_API_KEY` 传入，也可在网页设置中填写；使用 Docker Secret 时挂载文件并设置 `DEEPSEEK_API_KEY_FILE`。`/status` 的 `ready` 字段只反映服务端是否配置了密钥，不依赖外部网络，可用于健康检查。
+
+| 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `HOST` | `127.0.0.1`（镜像内 `0.0.0.0`） | 监听地址；容器内需监听 `0.0.0.0` 才能被端口映射访问 |
+| `PORT` | `5178` | 监听端口，需与容器暴露端口一致 |
+| `XIAOGIT_ALLOWED_HOSTS` | `127.0.0.1:5178`（compose 另含 `localhost:5178`） | 允许访问的 Host 列表，逗号分隔；`*` 表示不限 Host |
+| `XIAOGIT_TRUST_PROXY` | `0` | 设为 `1` 时信任反向代理的 `X-Forwarded-Host` 作为有效 Host |
+| `DEEPSEEK_API_KEY` | 空 | 服务端 DeepSeek 密钥，可选 |
+| `DEEPSEEK_API_KEY_FILE` | 空 | 从文件内容读取密钥，可选 |
+
+经反向代理以域名提供访问时，需把对外 Host 加入白名单，并让代理传递 `X-Forwarded-Host`（例如 Caddy 默认传递）：
+
+```yaml
+# compose.yaml 中覆盖环境变量
+environment:
+  XIAOGIT_ALLOWED_HOSTS: "git.example.com"
+  XIAOGIT_TRUST_PROXY: "1"
+```
+
+服务仍会校验 `/ai` 请求的 `Origin` 与有效 Host 一致，并拦截 `Sec-Fetch-Site: cross-site`；不在白名单中的 Host 返回 403。更改宿主机映射端口时需同步调整 `XIAOGIT_ALLOWED_HOSTS`，因为浏览器 Host 头包含映射端口。
+
+推送 Git 标签时，`.github/workflows/docker-publish.yml` 会自动把镜像发布到 GHCR，地址为 `ghcr.io/<所有者>/<仓库名>:<标签>`，并附带 `sha-<提交 SHA>` 标签；支持 linux/amd64、linux/arm/v6、linux/arm/v7、linux/arm64/v8、linux/s390x 五种架构。镜像名、标签与 OCI 元数据由 GitHub Actions 上下文结合 `docker/metadata-action@v6` 生成，无需在 workflow 中硬编码仓库信息。可直接拉取运行：
+
+```sh
+docker run --rm -p 127.0.0.1:5178:5178 ghcr.io/<所有者>/<仓库名>:<标签>
+```
