@@ -1,15 +1,21 @@
 import fs from "node:fs";
+import { build } from "esbuild";
 const read = path => fs.readFileSync(path, "utf8");
-const script = `
-${read("github.mjs")}
-globalThis.xiaogitStandalone = async url => {
+const entry = `
+import { github } from "./github.mjs";
+globalThis.xiaogitStandalone = async (url, signal) => {
   if (url === "/data.json") return ${read("public/data.json")};
   if (url === "/status") return {ready:false};
   const {pathname, searchParams} = new URL(url,"https://localhost");
-  return github(pathname, searchParams);
+  return github(pathname, searchParams, signal);
 };
-${read("public/app.js")}
+await import("./public/app.js");
 `;
+const bundle = await build({
+  stdin: { contents: entry, resolveDir: process.cwd() },
+  bundle: true, format: "esm", write: false, charset: "utf8",
+});
+const script = bundle.outputFiles[0].text;
 const html = read("public/index.html")
   .replace('<link rel="stylesheet" href="/style.css" />',()=>'<style>'+read("public/style.css")+'</style>')
   .replace('<script src="/icons.js"></script>',()=>'<script>'+read("node_modules/lucide/dist/umd/lucide.min.js")+'</script>')
