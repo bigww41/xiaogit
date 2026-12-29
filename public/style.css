@@ -272,9 +272,20 @@ article {
   top: 10px;
   background: #1118;
   opacity: 0;
+  pointer-events: none;
 }
-.cover:hover .dots {
+.cover:hover .dots,
+.dots:focus-visible {
   opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none), (any-pointer: coarse) {
+  .dots {
+    opacity: 1;
+    pointer-events: auto;
+    min-width: 36px;
+    min-height: 36px;
+  }
 }
 .dots:hover {
   background: #222;

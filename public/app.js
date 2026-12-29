@@ -49,6 +49,7 @@ const pref = ["兴趣匹配", "热门程度", "探索新领域"];
 let storage;
 try { storage = window.localStorage; }
 catch { storage = {removeItem(k) { delete this[k]; }}; }
+let lastStored = storage.xgit;
 const state = {
   like: [],
   save: [],
@@ -77,14 +78,64 @@ const state = {
   boards: [],
   dismissed: [],
   restore: true,
-  ...JSON.parse(storage.xgit || "{}"),
+  ...JSON.parse(lastStored || "{}"),
 };
+const serialize = (value) =>
+  JSON.stringify(value, (k, v) => k === "pending" ? undefined : v);
+let baseline = serialize(state);
+// A tab may save before the other tab's storage event arrives. Reconcile
+// against our last snapshot, keeping only the changes made in this tab.
+function syncStored() {
+  const raw = storage.xgit;
+  if (raw === lastStored || stopped) return;
+  const previous = JSON.parse(baseline);
+  const remote = JSON.parse(raw || "{}");
+  if (!raw || ["ack", "recording", "personal", "url"].some(
+    k => remote[k] !== previous[k] && remote[k] !== state[k]
+  )) return reloadClean();
+  for (const [k, value] of Object.entries(remote)) {
+    const before = previous[k];
+    if (serialize(before) === serialize(value)) continue;
+    if (serialize(state[k]) === serialize(before)) {
+      state[k] = value;
+    } else if (["like", "save", "follow", "hide", "pins", "dismissed", "removedInterests", "history"].includes(k)) {
+      const added = state[k].filter(id => !before.includes(id));
+      state[k] = [...new Set([...added, ...value.filter(id => !before.includes(id) || state[k].includes(id))])];
+      if (k === "history") state.history = state.history.slice(0, 200);
+    } else if (k === "extra" || k === "comments") {
+      for (const [id, item] of Object.entries(value)) {
+        if (k === "comments") {
+          const local = state.comments[id] || [];
+          state.comments[id] = item.concat(local.slice(before[id]?.length || 0));
+        } else if (!state.extra[id]) state.extra[id] = item;
+      }
+    } else if (k === "recent") {
+      const added = state.recent.filter(event => event.at > (before.at(-1)?.at || 0));
+      state.recent = value.concat(added).sort((a, b) => a.at - b.at).slice(-500);
+    } else if (k === "logs") {
+      state.logs = value.concat(state.logs.slice(before.length));
+    } else if (["total", "count", "round"].includes(k)) {
+      state[k] = Math.max(0, value + state[k] - before);
+    }
+  }
+  lastStored = raw;
+  baseline = raw;
+}
+// Serialize concurrent read-modify-writes where Web Locks are available.
+// Privacy changes and page teardown must finish synchronously.
 function persist() {
   if (stopped) return;
+  if (!navigator.locks) return commitStored();
+  return navigator.locks.request("xgit-state", commitStored).catch(commitStored);
+}
+function commitStored() {
+  if (stopped) return;
   try {
-    storage.xgit = JSON.stringify(state, (k, v) =>
-      k === "pending" ? undefined : v,
-    );
+    syncStored();
+    if (stopped) return;
+    const next = serialize(state);
+    if (next !== lastStored) storage.xgit = next;
+    baseline = lastStored = next;
   } catch {
     toast("本机存储空间不足，部分记录可能无法保存");
   }
@@ -162,24 +213,12 @@ function syncPrivacy(personal, recording) {
   if (!recording || !personal) state.autoAI = false;
   state.configVersion++;
   storage.removeItem("xgitPage");
-  persist();
+  commitStored();
 }
 function reloadClean() {
   stopped = true;
   location.reload();
 }
-function checkPrivacy(value) {
-  if (stopped) return;
-  const next = JSON.parse(value || "{}");
-  if (!value || next.personal !== state.personal || next.recording !== state.recording || next.ack !== state.ack)
-    reloadClean();
-}
-window.addEventListener("storage", (e) => {
-  if (e.key === "xgit") checkPrivacy(e.newValue);
-});
-window.addEventListener("pageshow", (e) => {
-  if (e.persisted && state.ack === 1) checkPrivacy(storage.xgit);
-});
 const firstVisit = state.ack !== 1;
 if (firstVisit) {
   notice.oncancel = e => e.preventDefault();
@@ -251,6 +290,42 @@ let seed = reviewProjects(await api("/data.json")),
 const db = new Map(
   [...reviewProjects(Object.values(state.extra)), ...seed].map((x) => [x.id, x]),
 );
+// Keep the object shared by the feed, detail and collections. Preserve
+// editorial titles and artwork while refreshing GitHub's mutable fields.
+function updateProject(item) {
+  const current = db.get(item.id);
+  if (!current) {
+    db.set(item.id, item);
+    return item;
+  }
+  if (current.branch !== item.branch && !seed.includes(current)) {
+    current.imgs = [];
+    current.loaded = false;
+  }
+  const { stars, lang, desc, topics, branch } = item;
+  Object.assign(current, { stars, lang, desc, topics, branch });
+  return current;
+}
+function syncTab() {
+  syncStored();
+  if (stopped) return;
+  for (const x of reviewProjects(Object.values(state.extra)))
+    if (!db.has(x.id)) db.set(x.id, x);
+  for (const article of feed.querySelectorAll("article")) {
+    const x = db.get(article.dataset.id);
+    if (x) syncLikeButton(article, x);
+  }
+  if (dialog.open && active) {
+    for (const [action, key] of [["点赞", "like"], ["收藏", "save"]])
+      dialog.querySelector('[data-act="' + action + '"]')?.classList.toggle("on", has(key, active));
+  }
+}
+window.addEventListener("storage", (e) => {
+  if (e.key === "xgit" || e.key === null) syncTab();
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) syncTab();
+});
 const owner = (x) => x.id.split("/")[0],
   name = (x) => x.id.split("/")[1],
   avatar = (x) =>
@@ -322,7 +397,7 @@ async function moreFollows() {
         let available = false;
         for (const x of reviewProjects(data)) {
           if (owner(x) !== author || has("hide", x)) continue;
-          if (!db.has(x.id)) db.set(x.id, x);
+          updateProject(x);
           if (!seen.has(x.id)) available = true;
         }
         cursor = data.length < 24 ? 41 : cursor + 1;
@@ -345,7 +420,7 @@ async function loadAuthorPreview(author, exclude) {
       && item.id !== exclude && !has("hide", item))
     .slice(0, 3);
   for (const item of preview) {
-    if (!db.has(item.id)) db.set(item.id, item);
+    updateProject(item);
   }
 }
 async function previewAuthor(x) {
@@ -371,6 +446,16 @@ async function previewAuthor(x) {
 const stars = (x) =>
   x.stars >= 1000 ? (x.stars / 1000).toFixed(1) + "k" : x.stars;
 const has = (k, x) => state[k].includes(k === "follow" ? owner(x) : x.id);
+function syncLikeButton(article, x) {
+  const button = article?.querySelector('[data-act="点赞"]');
+  if (!button) return;
+  const liked = has("like", x);
+  if (button.classList.contains("on") === liked) return;
+  button.classList.toggle("on", liked);
+  button.setAttribute("aria-pressed", String(liked));
+  if (button.lastChild?.nodeType === Node.TEXT_NODE) button.lastChild.remove();
+  if (liked) button.append("已赞");
+}
 function remember(x) {
   if (!seed.includes(x)) state.extra[x.id] = x;
 }
@@ -379,6 +464,7 @@ function toggle(k, x) {
   state[k] = has(k, x) ? state[k].filter((y) => y !== v) : [v, ...state[k]];
   remember(x);
   record(has(k, x) ? k : "un" + k, x);
+  if (!state.recording) persist();
 }
 // Full event history stays in IndexedDB. The ranking loop uses a bounded window.
 const journal = await new Promise((resolve) => {
@@ -1539,6 +1625,8 @@ async function more(refresh = false) {
       attempt < 4 && !fresh.length && cursor <= 40;
       attempt++
     ) {
+      if (personal && query.startsWith("topic:") &&
+          state.removedInterests.includes(query.slice(6))) query = generalQuery;
       const mixed = personal && query.startsWith("topic:");
       const broad = mixed && cursor % 2 === 0;
       // The public pool rotates independently from topic pagination. Limit
@@ -1557,10 +1645,11 @@ async function more(refresh = false) {
       for (const x of reviewProjects(data)) {
         if (author && owner(x).toLowerCase() !== author.toLowerCase()) continue;
         const id = x.id.toLowerCase();
-        if (already.has(id) || has("hide", x)) continue;
+        if (has("hide", x)) continue;
+        const project = updateProject(x);
+        if (already.has(id)) continue;
         already.add(id);
-        if (!db.has(x.id)) db.set(x.id, x);
-        fresh.push(db.get(x.id));
+        fresh.push(project);
       }
       // A previously populated page may disappear as GitHub results change.
       if (!data.length && first && batch > 1 && attempt === 0 && !mixed) {
@@ -1831,6 +1920,12 @@ async function explore(b) {
   if (!text) return toast("请先描述想找的项目");
   if (busy) return;
   if (exploration?.text === text && list.length) return more(true);
+  exploration = null;
+  q = "";
+  morePage = 1;
+  latestBatch.clear();
+  loadError = "";
+  draw([]);
   const stamp = ++epoch,
     out = $("#result"),
     start = used();
@@ -1848,16 +1943,14 @@ async function explore(b) {
       .trim()
       .slice(0, 60);
     if (!kw) throw Error("没有提取到关键词，请换一种描述");
-    latestBatch.clear();
     exploration = { text, tokens: used() - start, candidates: 0, notice: "" };
     q = kw;
-    morePage = 1;
-    loadError = "";
-    draw([]);
     busy = false;
     await more();
   } catch (err) {
-    if (stamp === epoch) out.textContent = err.message;
+    if (stamp === epoch) {
+      out.textContent = err.message + "，请重新点击「开始探索」";
+    }
   } finally {
     if (stamp === epoch) {
       b.disabled = busy = false;
@@ -1959,6 +2052,7 @@ document.onclick = async (e) => {
         state.removedInterests = state.removedInterests.filter(
           (t) => t !== tag,
         );
+      feeds.delete(0);
       state.configVersion++;
       persist();
       refreshInterests();
@@ -1969,16 +2063,16 @@ document.onclick = async (e) => {
       );
       return;
     }
-    if (a === "dismiss" || a === "clearSearch") {
-      const t = b.dataset.topic || (q.startsWith("topic:") ? q.slice(6) : "");
+    if (a === "clearSearch") return goto("发现");
+    if (a === "dismiss") {
+      const t = b.dataset.topic;
       if (validTag(t)) {
         state.general = true;
         if (!state.dismissed.includes(t)) state.dismissed.push(t);
         persist();
       }
       if (validTag(t)) feeds.delete(0);
-      if (page === "发现" && a === "dismiss") render();
-      else goto("发现");
+      render();
       return;
     }
     if (a === "topic" || a === "pin") {
@@ -1988,6 +2082,7 @@ document.onclick = async (e) => {
         state.dismissed = state.dismissed.filter((tag) => tag !== t);
         state.general = false;
         record("tag", null, t);
+        if (!state.recording) persist();
         if (dialog.open) {
           finishRead();
           dialog.close();
@@ -2004,6 +2099,7 @@ document.onclick = async (e) => {
           ? state.pins.filter((y) => y !== t)
           : [t, ...state.pins];
         record(pinned ? "unpin" : "pin", null, t);
+        if (!state.recording) persist();
         if (dialog.open) {
           $("#detailTags").innerHTML = detailTags(active);
           icons();
@@ -2088,14 +2184,15 @@ document.onclick = async (e) => {
     if (["点赞", "收藏", "follow"].includes(a)) {
       let k = { 点赞: "like", 收藏: "save", follow: "follow" }[a];
       toggle(k, x);
-      if (!state.recording) persist();
       if (k === "follow") {
         b.textContent = has(k, x) ? "已关注" : "+ 关注";
         $(".scroll").scrollTop = 0;
         void previewAuthor(x);
-      } else b.classList.toggle("on", has(k, x));
-      if (!dialog.open)
-        draw(page === "我的" && !mode ? list.filter((y) => has(k, y)) : list);
+      } else if (dialog.open) b.classList.toggle("on", has(k, x));
+      else if (page === "我的" && !mode && !has(k, x))
+        draw(list.filter((y) => has(k, y)));
+      else syncLikeButton(art, x);
+      if (page === "我的") refreshInterests();
       toast((has(k, x) ? "已" : "已取消") + (k === "follow" ? "关注" : a));
     }
     if (a === "分享") {
@@ -2281,7 +2378,7 @@ window.onresize = () => {
 };
 history.scrollRestoration = "manual";
 function snapshot() {
-  persist();
+  commitStored();
   if (stopped || !state.recording || !state.restore) return;
   const saved = {
     page,

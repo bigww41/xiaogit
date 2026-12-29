@@ -2,8 +2,25 @@ const cache = new Map();
 async function get(url) {
   const hit = cache.get(url);
   if (hit && hit.time > Date.now()) return hit.value;
-  const r = await fetch(url, { credentials: "omit", signal: AbortSignal.timeout(12000) });
-  if (!r.ok) throw Error("GitHub 暂时无法返回数据（" + r.status + "）");
+  let r;
+  try {
+    r = await fetch(url, { credentials: "omit", signal: AbortSignal.timeout(12000) });
+  } catch (error) {
+    throw Error(error.name === "TimeoutError"
+      ? "GitHub 请求超时，请稍后重试"
+      : "GitHub 连接失败，请检查网络或代理设置");
+  }
+  if (!r.ok) {
+    const retry = Number(r.headers.get("retry-after"));
+    const reset = Number(r.headers.get("x-ratelimit-reset"));
+    if (r.status === 429 || (r.status === 403 &&
+        (retry > 0 || r.headers.get("x-ratelimit-remaining") === "0"))) {
+      const seconds = retry > 0 ? retry : Math.ceil(reset - Date.now() / 1000);
+      throw Error("GitHub 请求次数受限，请" +
+        (seconds > 0 ? seconds + " 秒后" : "稍后") + "重试");
+    }
+    throw Error("GitHub 暂时无法返回数据（" + r.status + "）");
+  }
   const value = url.startsWith("https://api.")
     ? await r.json()
     : await r.text();
